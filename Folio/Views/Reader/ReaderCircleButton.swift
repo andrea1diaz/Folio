@@ -4,6 +4,7 @@ import SwiftUI
 struct ReaderCircleButton: View {
     let systemImage: String
     let label: String
+    var value = ""
     var size: CGFloat = 48
     var font = Font.title3.weight(.semibold)
     var fill = Color.cardCream
@@ -18,6 +19,7 @@ struct ReaderCircleButton: View {
                 .background(fill, in: Circle())
         }
         .accessibilityLabel(label)
+        .accessibilityValue(value)
     }
 }
 

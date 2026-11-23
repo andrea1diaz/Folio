@@ -27,6 +27,11 @@ enum TableOfContents {
         return entries
     }
 
+    /// The chapter a file belongs to: the first contents entry pointing at it.
+    nonisolated static func title(forHref href: String, in entries: [ContentsEntry]) -> String? {
+        entries.first { $0.href == href }?.title
+    }
+
     nonisolated static func displayTitle(_ title: String?) -> String {
         let trimmed = title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         return trimmed.isEmpty ? "Untitled" : trimmed

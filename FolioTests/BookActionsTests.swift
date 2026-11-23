@@ -69,4 +69,22 @@ struct BookActionsTests {
 
         #expect(epubs.map(\.lastPathComponent) == ["Book.EPUB"])
     }
+
+    @Test func deletingABookRemovesItsAnnotationsAndOnlyThose() throws {
+        let context = container.mainContext
+        let book = Book(title: "A")
+        let other = Book(title: "B")
+        context.insert(book)
+        context.insert(other)
+        context.insert(Highlight(bookID: book.id, locatorJSON: "{}", quote: "Q", chapterTitle: "", color: .blue, position: 0.1))
+        context.insert(Bookmark(bookID: book.id, locatorJSON: "{}", chapterTitle: "", position: 0.1))
+        context.insert(Highlight(bookID: other.id, locatorJSON: "{}", quote: "Keep", chapterTitle: "", color: .blue, position: 0.1))
+        try context.save()
+
+        BookActions.delete(book, storage: storage, context: context)
+
+        let highlights = try context.fetch(FetchDescriptor<Highlight>())
+        #expect(highlights.map(\.quote) == ["Keep"])
+        #expect(try context.fetch(FetchDescriptor<Bookmark>()).isEmpty)
+    }
 }

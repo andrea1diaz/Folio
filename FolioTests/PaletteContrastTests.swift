@@ -53,6 +53,18 @@ struct PaletteContrastTests {
         #expect(white >= 3, "white on coral: \(white)")
     }
 
+    static let highlights: [(String, Color)] = [
+        ("violet", .highlightViolet), ("blue", .highlightBlue), ("green", .highlightGreen), ("pink", .highlightPink),
+    ]
+
+    @Test(arguments: appearances)
+    func theMarkOnAHighlightColorIsReadable(style: Appearance) {
+        for (name, color) in Self.highlights {
+            let ratio = contrast(.onHighlight, color, style)
+            #expect(ratio >= 4.5, "mark on \(name): \(ratio)")
+        }
+    }
+
     @Test func increaseContrastNeverWeakensInk() {
         for (name, surface) in Self.surfaces {
             for style in [UIUserInterfaceStyle.light, .dark] {

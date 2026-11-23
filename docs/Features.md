@@ -11,6 +11,10 @@ Folio is a personal EPUB reader for iPad. What works today:
 - Tap a book to read it. The page turns by tapping the left or right edge, the middle shows or hides the controls, and Folio remembers where you stopped
 - While reading, the bottom bar opens the table of contents, a search in the book (matches shown in context) and the reading settings: text size, page color (paper, sepia or night), one or two pages on a wide iPad, and Folio's own light, dark or system appearance
 - With a hardware keyboard: arrows and space turn pages, Cmd-T contents, Cmd-F search, Cmd-comma settings, Cmd-W or Esc close the book
+- Select text to highlight it in violet, blue, green or pink, tap a highlight to change its color, add a private comment, copy it or delete it. Highlights stay marked every time you open the book
+- Bookmark a page with one tap, and tap again to remove it. Deleting a highlight or a bookmark can be undone for a few seconds
+- The annotations panel lists the highlights (with comments) and bookmarks of the book in reading order, tap one to jump there. It exports them as a Markdown file through the share sheet
+- More keys: Cmd-D bookmarks the page, Cmd-L opens annotations, Cmd-Shift-H highlights the selection. VoiceOver has "Highlight selection" and "Bookmark this page" actions on the reader
 - Folio is light by default, matching its cream design
 
-Not built yet: highlights, notes, bookmarks, ratings and book data. See `docs/Roadmap.md`.
+Not built yet: ratings and book data. See `docs/Roadmap.md`.

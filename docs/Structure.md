@@ -11,11 +11,15 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 ## Folio/Models
 
 - Book.swift: an EPUB in the library, its reading status, last position, cover file and accent color. Also `ReadingStatus`
+- Highlight.swift: a marked passage with its text, color, private comment and position, linked to a book by id
+- Bookmark.swift: a saved page, linked to a book by id
+- HighlightColor.swift: the four highlight colors, each with a name
 - LibrarySection.swift: the sections the rail switches between (library, reading, finished, unread)
 
 ### Models/Schema
 
-- SchemaV1.swift: the first store version, names the live model classes
+- SchemaV1.swift: the first store version (books only), frozen
+- SchemaV2.swift: adds highlights and bookmarks, names the live model classes
 - FolioMigrationPlan.swift: every store version and how to move between them
 
 ## Folio/Services
@@ -33,6 +37,12 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 
 - BookShelf.swift: builds the shelves (rows or a grid) for a section and a search
 - BookActions.swift: marks a book finished or unread, and deletes a book with its files
+
+### Services/Annotations
+
+- AnnotationStore.swift: the open book's highlights and bookmarks, loaded once, with add, change, delete, undo and bookmark toggle
+- DeletedAnnotation.swift: everything about the last deleted highlight or bookmark, so undo restores it exactly
+- MarkdownExport.swift: builds a book's highlights, comments and bookmarks as Markdown and writes the temporary file to share
 
 ### Services/Reading
 
@@ -55,7 +65,7 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 ## Folio/Support
 
 - AppLog.swift: loggers per area and the signposter
-- AppColors.swift: the cream, ink, coral and status color tokens with dark and Increase Contrast values
+- AppColors.swift: the cream, ink, coral, status and highlight color tokens with dark and Increase Contrast values
 - Typography.swift: the SF Rounded text-style tokens
 - CornerRadius.swift: the corner radii cards, rows and badges use
 - DominantColor.swift: picks a book's accent color from its cover
@@ -91,10 +101,30 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 - StoredReaderSettings.swift: the reader settings as stored, shared by the reader and its settings sheet
 - ReaderCircleButton.swift: the round cream icon button the reader's controls share
 - ReaderRow.swift: the cream rounded row style of the contents and search lists
-- SheetHeader.swift: the title and round close button the reader sheets start with, and their shared cream sheet style
+- SheetHeader.swift: the title and round close button the reader sheets start with
+
+- ReaderAnnotations.swift: ties the selection popover, the highlight store and the navigator together
+- ReaderBookmarks.swift: bookmarking the page being read
+- ReaderSheet.swift: the sheets the reader can show
+- ReaderShortcuts.swift: the hardware keyboard shortcuts as invisible buttons
+- PopoverLayer.swift: puts the selection popover over the page
+- RowMenuLabel.swift: the ellipsis that opens a row's menu
+- ReaderSheetStyle.swift: the cream sheet look the reader's sheets share
+- ReaderLocation.swift: where the reader is now, as plain values
+- SelectionSnapshot.swift: a text selection as plain values
+- HighlightDecorations.swift: turns highlights into Readium decorations
+- SelectionPopover.swift: the color dots, comment, copy and delete capsule over a selection or a tapped highlight
+- PopoverPlacement.swift: where the popover goes near a selection, inside the screen
+- UndoToast.swift: the "deleted" message with an Undo button
+- CommentSheet.swift: write or edit the private comment on a highlight
+- AnnotationsSheet.swift: the panel with every highlight and bookmark, jump, delete, comment and export
+- HighlightRow.swift: one highlight in the panel
+- BookmarkRow.swift: one bookmark in the panel
 
 ### Shared
 
+- HighlightColor+Style.swift: the color of each highlight color
+- HighlightSwatch.swift: a highlight color as a dot with an ink outline
 - Ribbon.swift: the gold bookmark ribbon shape
 - BookCoverView.swift: a book drawn as a small 3D book with spine, page edge and bookmark ribbon
 - StatusPill.swift: a reading status as an icon plus words

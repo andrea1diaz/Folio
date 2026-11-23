@@ -1,4 +1,5 @@
 import Foundation
+import OSLog
 import SwiftData
 
 /// What the person can do to a book from the library: change where they are with it, or delete it.
@@ -19,11 +20,22 @@ enum BookActions {
         context.saveOrLog()
     }
 
-    /// Removes the book and its files from Folio. The file in the Files app it came from is untouched.
+    /// Removes the book, its annotations and its files from Folio. The file in the Files app it came from is untouched.
+    /// When the annotations can't be removed nothing is deleted, so none are left without a book.
     @MainActor
-    static func delete(_ book: Book, storage: LibraryStorage = .shared, context: ModelContext) {
+    @discardableResult
+    static func delete(_ book: Book, storage: LibraryStorage = .shared, context: ModelContext) -> Bool {
+        let bookID = book.id
+        do {
+            try context.delete(model: Highlight.self, where: #Predicate { $0.bookID == bookID })
+            try context.delete(model: Bookmark.self, where: #Predicate { $0.bookID == bookID })
+        } catch {
+            AppLog.data.error("Deleting annotations failed, the book was kept: \(error.localizedDescription, privacy: .public)")
+            return false
+        }
         storage.remove(fileName: book.fileName, coverFileName: book.coverFileName)
         context.delete(book)
         context.saveOrLog()
+        return true
     }
 }

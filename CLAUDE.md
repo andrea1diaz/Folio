@@ -13,7 +13,7 @@ Personal, local-first EPUB reader. Import books, read them, highlight, comment a
 - **Logging**: failures that would otherwise vanish (`try?` on saves, files, network) are logged through `AppLog`. Never log book text, highlights, notes, comments or titles: only counts, ids and error text. New code saves with `saveOrLog()`, never `try? context.save()`. Wrap slow work in an `AppLog.signposter` interval
 - **Previews**: a new screen or row gets a `#Preview` at the bottom of its file, built from `PreviewData` and wrapped in `.previewEnvironment()`. Add a "Dark, largest text" variant (`.preferredColorScheme(.dark)` + `.dynamicTypeSize(.accessibility3)`) for screens with dense text. New samples go in `PreviewData`, never in the view file
 - **Book data is fetched, never typed**: scores, tags, spice levels and warnings come from the sources on demand, cached once per book with the source and fetched date. Anything that can't be found shows as visible ("no data found"), never skipped
-- **Performance always**: no computed `var` on View structs (use `@State` + a rebuild on `onAppear`/`onChange`), no heavy work in row bodies during scroll, no `.regularMaterial` inside `ScrollView` or `List`, no `GeometryReader` in list rows, covers downsampled once (never `UIImage(data:)` in `body`), heavy work out of view `init`, import and parsing off the main actor on `Sendable` copies, fetch with a `#Predicate` (and `fetchLimit = 1` for one record), never fetch all and filter, `ForEach` ids stable (never `UUID()` in `body`), one reader navigator alive at a time and released on close, reading position saved debounced (about 1 s), highlight decorations updated by diff, a search over many records waits about 250 ms
+- **Performance always**: no computed `var` on View structs (use `@State` + a rebuild on `onAppear`/`onChange`), no heavy work in row bodies during scroll, no `.regularMaterial` inside `ScrollView` or `List`, no `GeometryReader` in list rows, covers downsampled once (never `UIImage(data:)` in `body`), heavy work out of view `init`, import and parsing off the main actor on `Sendable` copies, fetch with a `#Predicate` (and `fetchLimit = 1` for one record), never fetch all and filter, `ForEach` ids stable (never `UUID()` in `body`), one reader navigator alive at a time and released on close, no `@Query` in the reader (annotations live in `AnnotationStore`), reading position saved debounced (about 1 s), highlight decorations updated by diff, a search over many records waits about 250 ms
 
 ## Style
 
@@ -43,7 +43,7 @@ One line per folder, every file with what it does is in `docs/Structure.md`.
 
 - `App/`: entry point, root view, shared store (`AppModelContainer`)
 - `Models/`: SwiftData models and their pure helpers. `Schema/`: frozen schema versions and the migration plan
-- `Services/`: no views. Planned: `Import/`, `Reading/`, `Annotations/`, `BookData/`
+- `Services/`: no views. `Import/`, `Reading/`, `Annotations/`, planned: `BookData/`
 - `Support/`: small shared helpers, logging, radius tokens
 - `Views/`: one folder per feature (`Library`, later `Reader`, `Annotations`, `Review`, `BookDetail`, `Settings`)
 - `Preview/`: preview and sample data (debug only)
@@ -58,7 +58,7 @@ The store is versioned (`Models/Schema/`). The latest `SchemaVn` names the live 
 
 ## Privacy
 
-Local-first. The private comment, highlights and notes never leave the device. Only an ISBN, title or author goes to a book data source, only after the person taps "Get book info", never while typing. No source credentials are stored: Fable's public book pages and Hardcover/Open Library are read without the person's account.
+Local-first. The private comment, highlights and comments never leave the device, except in a Markdown export the person chooses to share. Only an ISBN, title or author goes to a book data source, only after the person taps "Get book info", never while typing. No source credentials are stored: Fable's public book pages and Hardcover/Open Library are read without the person's account.
 
 ## Where to look
 

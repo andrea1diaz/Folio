@@ -22,14 +22,8 @@ struct ReaderView: View {
     @State private var controller = ReaderController()
     @State private var sheet: ReaderSheet?
     @State private var contents: [ContentsEntry]?
+    @State private var annotations: ReaderAnnotations?
     private var storedSettings = StoredReaderSettings()
-
-    private enum ReaderSheet: Identifiable {
-        case contents
-        case search
-        case settings
-        var id: Self { self }
-    }
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -47,34 +41,59 @@ struct ReaderView: View {
                     settings: storedSettings.value, controller: controller,
                     onLocationChange: { json, value in
                         progress = value
+                        annotations?.dismissPopover()
                         if let json { saver?.record(locatorJSON: json, progress: value) }
                     },
                     onFailure: { phase = .failed },
-                    onTap: { withAnimation(.easeInOut(duration: 0.2)) { controlsAreShown.toggle() } }
+                    onTap: {
+                        if annotations?.popover != nil {
+                            annotations?.dismissPopover()
+                        } else {
+                            withAnimation(.easeInOut(duration: 0.2)) { controlsAreShown.toggle() }
+                        }
+                    },
+                    onSelection: { annotations?.select($0) },
+                    onHighlightTapped: { annotations?.tapHighlight(id: $0, frame: $1) }
                 )
                 .ignoresSafeArea()
                 .accessibilityAction(named: "Next page") { controller.turn(forward: true) }
                 .accessibilityAction(named: "Previous page") { controller.turn(forward: false) }
+                .accessibilityAction(named: "Highlight selection") { annotations?.highlightCurrentSelection() }
+                .accessibilityAction(named: "Bookmark this page") { annotations?.bookmarks.toggle() }
             }
             if controlsAreShown {
                 topBar
                 VStack {
                     Spacer()
                     ReaderBottomBar(
-                        showContents: { sheet = .contents }, showSearch: { sheet = .search }, showSettings: { sheet = .settings })
+                        isBookmarked: annotations?.bookmarks.isCurrentPageBookmarked ?? false,
+                        showContents: { sheet = .contents }, showSearch: { sheet = .search },
+                        toggleBookmark: { annotations?.bookmarks.toggle() }, showAnnotations: { sheet = .annotations },
+                        showSettings: { sheet = .settings })
                 }
             }
         }
-        .overlay { shortcuts }
+        .overlay { ReaderShortcuts(controller: controller, annotations: annotations, sheet: $sheet, close: { dismiss() }) }
+        .overlay { if let annotations { PopoverLayer(annotations: annotations) } }
+        .undoToast(annotations, bottomPadding: 96, isActive: sheet == nil)
         .sheet(item: $sheet) { presented in
             switch presented {
             case .contents: contentsSheet
             case .search: searchSheet
+            case .annotations: annotationsSheet
             case .settings: ReaderSettingsSheet()
             }
         }
+        .sheet(item: commentTarget) { highlight in
+            CommentSheet(
+                quote: highlight.quote, color: highlight.color, comment: highlight.comment,
+                onSave: { annotations?.saveComment($0) }, onCancel: { annotations?.cancelComment() })
+        }
         .task {
             saver = ProgressSaver(book: book, context: context)
+            annotations = ReaderAnnotations(
+                store: AnnotationStore(bookID: book.id, context: context), controller: controller,
+                chapterTitle: { await chapterTitle(forHref: $0, title: $1) })
             book.lastOpenedAt = .now
             do {
                 phase = .ready(try await PublicationLoader.open(LibraryStorage.shared.bookURL(fileName: book.fileName)))
@@ -90,22 +109,22 @@ struct ReaderView: View {
         .statusBarHidden(!controlsAreShown)
     }
 
-    /// Invisible buttons that give the hardware keyboard its shortcuts.
-    private var shortcuts: some View {
-        Group {
-            Button("Next page") { controller.turn(toRight: true) }.keyboardShortcut(.rightArrow, modifiers: [])
-            Button("Previous page") { controller.turn(toRight: false) }.keyboardShortcut(.leftArrow, modifiers: [])
-            Button("Next page") { controller.turn(forward: true) }.keyboardShortcut(.space, modifiers: [])
-            Button("Previous page") { controller.turn(forward: false) }.keyboardShortcut(.space, modifiers: .shift)
-            Button("Contents") { sheet = .contents }.keyboardShortcut("t")
-            Button("Search in book") { sheet = .search }.keyboardShortcut("f")
-            Button("Reading settings") { sheet = .settings }.keyboardShortcut(",")
-            Button("Close book") { dismiss() }.keyboardShortcut("w")
-            Button("Close book") { dismiss() }.keyboardShortcut(.cancelAction)
+    @ViewBuilder private var annotationsSheet: some View {
+        if let annotations {
+            AnnotationsSheet(annotations: annotations, bookTitle: book.title, authors: book.authorLine, onJump: { go(toLocatorJSON: $0) })
         }
-        .opacity(0)
-        .frame(width: 0, height: 0)
-        .accessibilityHidden(true)
+    }
+
+    private var commentTarget: Binding<Highlight?> {
+        Binding(
+            get: { annotations?.editingComment },
+            set: { if $0 == nil { annotations?.cancelComment() } })
+    }
+
+    private func chapterTitle(forHref href: String, title: String?) async -> String {
+        if let title, !title.isEmpty { return title }
+        guard case .ready(let publication) = phase else { return "" }
+        return TableOfContents.title(forHref: href, in: await loadContents(of: publication)) ?? ""
     }
 
     @ViewBuilder private var contentsSheet: some View {

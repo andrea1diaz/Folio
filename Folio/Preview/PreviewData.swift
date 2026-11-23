@@ -14,6 +14,41 @@
             return container
         }
 
+        static let quote = "She kept the letter in the drawer by the window, unread, until the day the house was sold."
+
+        static var annotatedHighlight: Highlight {
+            Highlight(
+                bookID: UUID(), locatorJSON: "{}", quote: quote, chapterTitle: "Chapter one", color: .violet,
+                comment: "Come back to this when she opens the drawer.", position: 0.12)
+        }
+
+        static var plainHighlight: Highlight {
+            Highlight(
+                bookID: UUID(), locatorJSON: "{}", quote: "He opened the drawer and found nothing at all.", chapterTitle: "Chapter two",
+                color: .green, position: 0.4)
+        }
+
+        static var bookmark: Bookmark {
+            Bookmark(bookID: UUID(), locatorJSON: "{}", chapterTitle: "Chapter two", position: 0.43)
+        }
+
+        private static let annotationsContainer = container(empty: true)
+
+        /// The reader's annotations for a book, with a few samples unless `empty`.
+        @MainActor static func readerAnnotations(empty: Bool = false) -> ReaderAnnotations {
+            let context = annotationsContainer.mainContext
+            let store = AnnotationStore(bookID: UUID(), context: context)
+            if !empty {
+                let first = store.addHighlight(locatorJSON: "{}", quote: quote, chapterTitle: "Chapter one", position: 0.12, color: .violet)
+                store.setComment("Come back to this when she opens the drawer.", for: first)
+                store.addHighlight(
+                    locatorJSON: "{}", quote: "He opened the drawer and found nothing at all.", chapterTitle: "Chapter two", position: 0.4,
+                    color: .green)
+                store.addBookmark(locatorJSON: "{}", chapterTitle: "Chapter two", position: 0.43)
+            }
+            return ReaderAnnotations(store: store, controller: ReaderController(), chapterTitle: { _, title in title ?? "" })
+        }
+
         static let contents = [
             ContentsEntry(id: 0, title: "Chapter one", depth: 0, href: "ch1.xhtml", locatorJSON: ""),
             ContentsEntry(id: 1, title: "A quiet beginning", depth: 1, href: "ch1b.xhtml", locatorJSON: ""),

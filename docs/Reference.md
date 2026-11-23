@@ -5,8 +5,12 @@
 | Model | Purpose | Key fields |
 |---|---|---|
 | `Book` | An EPUB in the library | title, authors, isbn, language, fileName, coverFileName, accentRGB, contentHash, status, progress, lastLocatorJSON |
+| `Highlight` | A marked passage | bookID, locatorJSON, quote, chapterTitle, color, comment, position, createdAt |
+| `Bookmark` | A saved page | bookID, locatorJSON, chapterTitle, position, createdAt |
 
-Planned: `Highlight`, `Bookmark`, `ReadingSessionEntry` (rating and private comment), `BookDataSnapshot`, `Shelf`, `Tag`. See `docs/Roadmap.md`.
+Annotations link to a book by `bookID`, not a relationship, so saving one never changes a `Book`. `BookActions.delete` removes them with the book.
+
+Planned: `ReadingSessionEntry` (rating and private comment), `BookDataSnapshot`, `Shelf`, `Tag`. See `docs/Roadmap.md`.
 
 ## Book data sources
 
@@ -32,6 +36,8 @@ Fable's page layout uses hashed CSS class names, so extraction anchors on visibl
 | `ProgressSaver` | Debounced save of the locator JSON, progress and status while reading |
 | `ReaderSettings`, `ReaderPreferences` | Text size, page color and layout kept in `@AppStorage` for every book, mapped to Readium preferences |
 | `TableOfContents.entries`, `BookSearch.hits` | Chapters in reading order and in-book search (200 matches at most), both return plain values with a locator JSON to jump to |
+| `AnnotationStore` | `@Observable`, one per open book. Loads highlights and bookmarks once with a predicate, keeps them in reading order, undo of the last five deletes. The reader has no live query for annotations |
+| `MarkdownExport` | Highlights by chapter with quotes, colors and comments, then bookmarks. Built from plain values and written to a temporary file that is removed when the panel closes |
 | `ReadingProgress.status` | Unread becomes reading once progress moves, finished stays finished |
 | `ISBN.normalized` | ISBN-13 from a URN, a bare ISBN-13 or an ISBN-10 |
 
