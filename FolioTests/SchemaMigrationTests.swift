@@ -57,4 +57,30 @@ struct SchemaMigrationTests {
         #expect(try context.fetch(FetchDescriptor<Highlight>()).count == 1)
         #expect(try context.fetch(FetchDescriptor<ReadingSession>()).map(\.rating) == [8])
     }
+
+    @Test func aVersionThreeStoreOpensWithBookData() throws {
+        let url = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).store")
+        defer {
+            for suffix in ["", "-wal", "-shm"] {
+                try? FileManager.default.removeItem(at: URL(fileURLWithPath: url.path + suffix))
+            }
+        }
+
+        let v3Schema = Schema(versionedSchema: SchemaV3.self)
+        let v3 = try ModelContainer(for: v3Schema, configurations: [ModelConfiguration(schema: v3Schema, url: url)])
+        v3.mainContext.insert(ReadingSession(bookID: UUID(), startedAt: .now, stars: 3))
+        try v3.mainContext.save()
+
+        let migrated = try ModelContainer(
+            for: AppModelContainer.schema, migrationPlan: FolioMigrationPlan.self,
+            configurations: [ModelConfiguration(schema: AppModelContainer.schema, url: url)])
+        let context = migrated.mainContext
+        var data = FetchedBookData(score: 4.5)
+        data.warnings = [ContentWarning(name: "death", count: 3)]
+        context.insert(BookDataSnapshot(bookID: UUID(), source: .fable, data: data))
+        try context.save()
+
+        #expect(try context.fetch(FetchDescriptor<ReadingSession>()).count == 1)
+        #expect(try context.fetch(FetchDescriptor<BookDataSnapshot>()).first?.warnings == data.warnings)
+    }
 }

@@ -15,6 +15,14 @@
                     session.bookID = books[2].id
                     container.mainContext.insert(session)
                 }
+                for snapshot in [fableSnapshot, openLibrarySnapshot] {
+                    snapshot.bookID = books[2].id
+                    container.mainContext.insert(snapshot)
+                }
+                // Any stored snapshot keeps a preview from looking the book up on the network.
+                for book in books where book.id != books[2].id {
+                    container.mainContext.insert(BookDataSnapshot(bookID: book.id, source: .fable, data: nil))
+                }
             }
             return container
         }
@@ -27,6 +35,38 @@
 
         static var earlierSession: ReadingSession {
             ReadingSession(bookID: UUID(), startedAt: date(daysAgo: 400), finishedAt: date(daysAgo: 390), stars: 5)
+        }
+
+        static var fableSnapshot: BookDataSnapshot {
+            var data = FetchedBookData(
+                sourceURL: "https://fable.co/book/9781649374042", score: 4.548, ratingsCount: 79153, spice: "Spicy",
+                spiceDetail: "Open-door romance. Some explicit descriptions of intimate scenes")
+            data.tags = ["Adventurous", "Moving", "Fantasy", "Romance"]
+            data.warnings = [ContentWarning(name: "death", count: 191), ContentWarning(name: "violence", count: 181)]
+            return BookDataSnapshot(bookID: UUID(), source: .fable, data: data, fetchedAt: date(daysAgo: 1))
+        }
+
+        static var openLibrarySnapshot: BookDataSnapshot {
+            var data = FetchedBookData(sourceURL: "https://openlibrary.org/books/OL1M")
+            data.tags = ["Fantasy", "Dragons"]
+            return BookDataSnapshot(bookID: UUID(), source: .openLibrary, data: data, fetchedAt: date(daysAgo: 1))
+        }
+
+        static var missingSnapshot: BookDataSnapshot {
+            BookDataSnapshot(bookID: UUID(), source: .hardcover, data: nil, fetchedAt: date(daysAgo: 1))
+        }
+
+        /// A token store that lives in memory, so previews never touch the Keychain.
+        static let tokens: any TokenStore = MemoryTokenStore()
+
+        private nonisolated final class MemoryTokenStore: TokenStore, @unchecked Sendable {
+            private var value: String?
+            func token() -> String? { value }
+            func save(_ token: String) -> Bool {
+                value = token
+                return true
+            }
+            func remove() { value = nil }
         }
 
         static var openSession: ReadingSession {
@@ -88,18 +128,26 @@
 
         static var samples: [Book] {
             let books = [
-                book("Powerless", "Lauren Roberts", "9781665954907", .reading, 0x7A3E4F, daysAgo: 1),
-                book("Fourth Wing", "Rebecca Yarros", "9781649374042", .reading, 0x3E5C7A, daysAgo: 2),
-                book("A Court of Thorns and Roses", "Sarah J. Maas", "9781635575569", .finished, 0x4F7A5E, daysAgo: 20),
-                book("Divine Rivals", "Rebecca Ross", "9781250857453", .unread, 0x7A5E3E, daysAgo: 4),
-                book("The Cruel Prince", "Holly Black", "9780316310277", .finished, 0x5E3E7A, daysAgo: 30),
-                book("Once Upon a Broken Heart", "Stephanie Garber", "9781250268396", .unread, 0x3E6F7A, daysAgo: 6),
+                book(sampleID(0), "Powerless", "Lauren Roberts", "9781665954907", .reading, 0x7A3E4F, daysAgo: 1),
+                book(sampleID(1), "Fourth Wing", "Rebecca Yarros", "9781649374042", .reading, 0x3E5C7A, daysAgo: 2),
+                book(sampleID(2), "A Court of Thorns and Roses", "Sarah J. Maas", "9781635575569", .finished, 0x4F7A5E, daysAgo: 20),
+                book(sampleID(3), "Divine Rivals", "Rebecca Ross", "9781250857453", .unread, 0x7A5E3E, daysAgo: 4),
+                book(sampleID(4), "The Cruel Prince", "Holly Black", "9780316310277", .finished, 0x5E3E7A, daysAgo: 30),
+                book(sampleID(5), "Once Upon a Broken Heart", "Stephanie Garber", "9781250268396", .unread, 0x3E6F7A, daysAgo: 6),
             ]
             return books
         }
 
-        private static func book(_ title: String, _ author: String, _ isbn: String, _ status: ReadingStatus, _ accent: Int, daysAgo: Int) -> Book {
+        /// Ids are fixed per sample so a fresh `samples` list still finds what the preview container stored for it.
+        private static func sampleID(_ index: Int) -> UUID {
+            UUID(uuidString: "00000000-0000-0000-0000-00000000000\(index)")!
+        }
+
+        private static func book(
+            _ id: UUID, _ title: String, _ author: String, _ isbn: String, _ status: ReadingStatus, _ accent: Int, daysAgo: Int
+        ) -> Book {
             let book = Book(title: title, authors: [author], isbn: isbn)
+            book.id = id
             book.status = status
             book.accentRGB = accent
             book.addedAt = Calendar.current.date(byAdding: .day, value: -daysAgo, to: .now) ?? .now

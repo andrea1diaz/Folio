@@ -27,7 +27,7 @@ enum BookActions {
         return finished
     }
 
-    /// Removes the book, its annotations, its reading log and its files from Folio. The file in the Files app it came from is untouched.
+    /// Removes the book, its annotations, reading log, book data and files from Folio. The file in the Files app it came from is untouched.
     /// When they can't be removed nothing is deleted, so none are left without a book.
     @MainActor
     @discardableResult
@@ -37,8 +37,9 @@ enum BookActions {
             try context.delete(model: Highlight.self, where: #Predicate { $0.bookID == bookID })
             try context.delete(model: Bookmark.self, where: #Predicate { $0.bookID == bookID })
             try ReadingLog.deleteAll(for: bookID, context: context)
+            try BookDataStore.deleteAll(for: bookID, context: context)
         } catch {
-            AppLog.data.error("Deleting annotations and reading log failed, the book was kept: \(error.localizedDescription, privacy: .public)")
+            AppLog.data.error("Deleting annotations, reading log and book data failed, the book was kept: \(error.localizedDescription, privacy: .public)")
             return false
         }
         storage.remove(fileName: book.fileName, coverFileName: book.coverFileName)

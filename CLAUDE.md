@@ -43,9 +43,9 @@ One line per folder, every file with what it does is in `docs/Structure.md`.
 
 - `App/`: entry point, root view, shared store (`AppModelContainer`)
 - `Models/`: SwiftData models and their pure helpers. `Schema/`: frozen schema versions and the migration plan
-- `Services/`: no views. `Import/`, `Library/`, `Reading/`, `Annotations/`, planned: `BookData/`
+- `Services/`: no views. `Import/`, `Library/`, `Reading/`, `Annotations/`, `BookData/`
 - `Support/`: small shared helpers, logging, radius tokens
-- `Views/`: one folder per feature (`Library`, `BookDetail`, `Reader`, `Review`, later `Settings`)
+- `Views/`: one folder per feature (`Library`, `BookDetail`, `Reader`, `Review`, `Settings`)
 - `Preview/`: preview and sample data (debug only)
 - `FolioTests/`: swift-testing suites, one per builder or service, all `@MainActor`
 
@@ -58,7 +58,7 @@ The store is versioned (`Models/Schema/`). The latest `SchemaVn` names the live 
 
 ## Privacy
 
-Local-first. The private comment, highlights and comments never leave the device, except in a Markdown export the person chooses to share. Only an ISBN, title or author goes to a book data source, only after the person taps "Get book info", never while typing. No source credentials are stored: Fable's public book pages and Hardcover/Open Library are read without the person's account.
+Local-first. The private comment, highlights and comments never leave the device, except in a Markdown export the person chooses to share. Only an ISBN, title or author goes to a book data source, when a book's details open and it has never been looked up, or when the person taps Refresh, never while typing or in the library list. Fable's public book pages and Open Library are read without an account. The one credential is the Hardcover token the person pastes in Settings: it lives in the Keychain only, goes only to api.hardcover.app, and is never logged
 
 ## Where to look
 

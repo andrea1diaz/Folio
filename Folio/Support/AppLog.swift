@@ -9,6 +9,8 @@ enum AppLog {
     nonisolated static let data = Logger(subsystem: subsystem, category: "data")
     /// EPUB import, reading and exports.
     nonisolated static let files = Logger(subsystem: subsystem, category: "files")
+    /// Book data lookups. Never log titles or the token, only the error.
+    nonisolated static let network = Logger(subsystem: subsystem, category: "network")
     /// Intervals for slow work (import, parsing), shown in Instruments' Points of Interest.
     nonisolated static let signposter = OSSignposter(subsystem: subsystem, category: .pointsOfInterest)
 }

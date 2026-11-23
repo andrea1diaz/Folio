@@ -44,6 +44,7 @@ struct BookDetailView: View {
                         .background(Color.accentCoral, in: Capsule())
                 }
                 BookReviewSection(book: book)
+                BookDataSection(book: book)
                 if !book.language.isEmpty || !book.isbn.isEmpty {
                     details
                 }

@@ -14,6 +14,9 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 - Highlight.swift: a marked passage with its text, color, private comment and position, linked to a book by id
 - Bookmark.swift: a saved page, linked to a book by id
 - ReadingSession.swift: one read-through of a book with its start and finish dates, star rating and private review, linked to a book by id
+- BookDataSnapshot.swift: what one source said about a book (score, spice, tags, content warnings) with its source and fetched date, linked to a book by id
+- BookDataSource.swift: Fable, Hardcover and Open Library with their names
+- ContentWarning.swift: a content warning and how many readers flagged it
 - HighlightColor.swift: the four highlight colors, each with a name
 - LibrarySection.swift: the sections the rail switches between (library, reading, finished, unread)
 
@@ -21,7 +24,8 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 
 - SchemaV1.swift: the first store version (books only), frozen
 - SchemaV2.swift: adds highlights and bookmarks, frozen
-- SchemaV3.swift: adds reading sessions, names the live model classes
+- SchemaV3.swift: adds reading sessions, frozen
+- SchemaV4.swift: adds book data snapshots, names the live model classes
 - FolioMigrationPlan.swift: every store version and how to move between them
 
 ## Folio/Services
@@ -38,8 +42,21 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 ### Services/Library
 
 - BookShelf.swift: builds the shelves (rows or a grid) for a section and a search
-- BookActions.swift: marks a book finished or unread, and deletes a book with its files, annotations and reading log
+- BookActions.swift: marks a book finished or unread, and deletes a book with its files, annotations, reading log and book data
 - ReadingLog.swift: starts, finishes and rates a book's read-throughs, and counts the days a read took
+
+### Services/BookData
+
+- HTTPClient.swift: the network as the providers see it, so tests answer without one
+- FetchedBookData.swift: what one source knows as plain values, the outcome of asking it, and the query
+- BookMatcher.swift: decides if a source's book is the library's, from titles and authors
+- FableExtractor.swift: reads a Fable page, score from its JSON-LD, spice, warnings and tags from the visible words
+- FableProvider.swift: Fable's public page by ISBN-13
+- OpenLibraryProvider.swift: subjects by ISBN, and a title and author search that finds an ISBN
+- HardcoverProvider.swift: score, tags and warnings from Hardcover's GraphQL API with the token
+- TokenStore.swift: where the Hardcover token lives, the Keychain
+- BookDataFetcher.swift: asks every source at once, off the main actor
+- BookDataStore.swift: loads, replaces and deletes a book's snapshots
 
 ### Services/Annotations
 
@@ -89,7 +106,7 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 
 ### BookDetail
 
-- BookDetailView.swift: one book with its cover, status, progress, a Read button, its review and reading log, language and ISBN
+- BookDetailView.swift: one book with its cover, status, progress, a Read button, its review, reading log and book info, language and ISBN
 
 ### Review
 
@@ -100,6 +117,14 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 - ReviewCard.swift: your latest review on the detail screen, or an invitation to rate
 - ReadingLogRow.swift: one read-through with its dates, days and rating
 - BookReviewSection.swift: the review card and reading log of one book
+
+- BookDataSection.swift: the automatic lookup when a book has none, loading, Refresh and a card per source on the detail screen
+- BookDataCard.swift: one source's score, spice, tags, content warnings and link
+- BookDataNoticeCard.swift: a source that needs a token or couldn't be reached
+
+### Settings
+
+- SettingsView.swift: the Hardcover token sheet
 
 ### Reader
 
@@ -141,6 +166,9 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 - Ribbon.swift: the gold bookmark ribbon shape
 - BookCoverView.swift: a book drawn as a small 3D book with spine, page edge and bookmark ribbon
 - StatusPill.swift: a reading status as an icon plus words
+- CardSurface.swift: the padded cream card and the small capsule action the book info and settings cards share
+- FlowLayout.swift: places chips in rows that wrap
+- TagChip.swift: a read-only capsule for a tag or warning
 - ReadingStatus+Style.swift: label, symbol and color of each reading status
 
 ## Folio/Preview

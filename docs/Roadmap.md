@@ -2,6 +2,7 @@
 
 ## Completed
 
+- Phase 5 (book data): Fable, Hardcover and Open Library providers behind one fetcher, a matcher, snapshots with source and date, the book info section on the detail screen, the Hardcover token in Settings. The Hardcover query, the live Fable and Open Library calls and VoiceOver still to check on a device
 - Phase 4 (finish and review): finishing a book at the last page or by hand, star rating, private review, reading log with start and finish dates, review card on the detail screen. End-of-book detection on a real EPUB still to check on a device
 - Phase 3 (annotations): highlights with decorations in four colors, private comments, bookmarks, an annotations panel with jump, delete and undo, Markdown export. Selection popover, tapping a highlight, decorations after a text size change, VoiceOver and the share sheet still to check on a device
 - Phase 2 (reader): table of contents, in-book search, text size, page color and layout, light, dark or system appearance, keyboard shortcuts, accessibility page-turn actions. Two-page spread, keyboard and position restore still to check on a device
@@ -12,5 +13,4 @@
 
 ## Pending
 
-4. **Book data**: provider protocol, Fable page extractor, Hardcover, Open Library, matcher, snapshots with source and date
-5. **Polish**: accessibility and performance passes, widgets, Siri shortcut, stats, CloudKit sync once a paid developer account exists
+4. **Polish**: accessibility and performance passes, widgets, Siri shortcut, stats, CloudKit sync once a paid developer account exists

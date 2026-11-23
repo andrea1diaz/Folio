@@ -16,6 +16,7 @@ struct LibraryView: View {
     @State private var detailBook: Book?
     @State private var bookToDelete: Book?
     @State private var finishedBook: FinishedBook?
+    @State private var showsSettings = false
     @State private var isDropTargeted = false
 
     var body: some View {
@@ -57,6 +58,7 @@ struct LibraryView: View {
         }
         .fullScreenCover(item: $openedBook) { ReaderView(book: $0) }
         .reviewSheet(for: $finishedBook)
+        .sheet(isPresented: $showsSettings) { SettingsView() }
         .navigationDestination(item: $detailBook) { BookDetailView(book: $0) }
         .confirmationDialog(
             "Delete \(bookToDelete?.title ?? "this book")?", isPresented: deleteIsShown, titleVisibility: .visible
@@ -127,6 +129,7 @@ struct LibraryView: View {
                 }
                 .disabled(importSession.isImporting)
                 .accessibilityLabel(importSession.isImporting ? "Importing" : "Import books")
+                ReaderCircleButton(systemImage: "gearshape", label: "Settings") { showsSettings = true }
             }
         }
     }
