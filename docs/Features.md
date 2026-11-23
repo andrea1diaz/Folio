@@ -4,7 +4,12 @@ Folio is a personal EPUB reader for iPad. What works today:
 
 - Import DRM-free EPUBs from the Files app or by opening one in Folio from the share sheet. A book already in the library is recognized and not added twice
 - Each book shows its cover as a small 3D book with a spine in a color taken from the cover, and a gold ribbon while you are reading it
-- Library with "Currently reading", "Recently added" and "Finished" rows, a section switcher (library, reading, finished, unread) and search by title or author
+- Library with a Continue reading card, "Currently reading" (last opened first), "Recently added" (with See all past 12 books) and "Finished" rows, a section switcher (library, reading, finished, unread) and search by title or author inside the section. Shelves show how many books they hold
+- Every cover has a status line: a progress bar and percent while reading, "Finished" with your stars, or "Unread"
+- The slider button next to search sorts the library (title, author, date added, last opened, rating) and filters it by tag or hides content warnings, using the book data you already fetched. It also starts selecting
+- Select several books to mark them finished or unread, or delete them, with a confirmation for the last two. Hold a book and choose Select to start
+- Hold a book and choose Rename to change its title. The file is untouched and a blank title is ignored
+- With a hardware keyboard in the library: Cmd-F searches, Cmd-I imports, Cmd-A selects everything while selecting, Esc ends selecting
 
 - Hold a book for its details, to mark it finished or unread, or to delete it (with a confirmation). The details screen has a Read button, the status, your progress, language and ISBN
 - Drag EPUB files onto the library to import them

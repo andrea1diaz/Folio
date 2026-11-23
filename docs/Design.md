@@ -58,3 +58,9 @@ Shape: `CornerRadius` inner 12 and small 8 today (add card 20 and row 16 when a 
 - Ink on cream and white on coral must hit 4.5:1 in light, dark and Increase Contrast. Coral text on cream usually fails, so use it for fills and icons, and use `ink` for text, except large author names if the contrast test passes.
 - Category icons need labels. Round icon-only buttons (search, previous, next) need accessibility labels.
 - Layout stacks at accessibility text sizes, the icon rail collapses to a menu on narrow widths.
+
+## Library details
+
+- **Book card**: cover, title, author, then the status line (a progress bar and percent while reading, an icon and word for finished or unread, a star and number for the rating). Inside a section that is one status the word is left out
+- **Continue reading card**: flat `cardCream`, the cover, title, progress and a coral Resume capsule. It is not a hero, the stats card stays the one gradient
+- **Selecting**: a coral check on a covered ring in the cover's corner, and a `cardCream` bar along the bottom with capsule actions

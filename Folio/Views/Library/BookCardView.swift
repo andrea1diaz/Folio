@@ -5,23 +5,34 @@ struct BookCardView: View {
     let book: Book
     let width: CGFloat
     let actions: BookCardActions
+    var stars: Double?
+    var showsStatusLabel = true
+
+    @Environment(LibrarySelection.self) private var selection
 
     var body: some View {
         Button {
-            actions.open(book)
+            if selection.isActive { actions.toggleSelection(book) } else { actions.open(book) }
         } label: {
             VStack(alignment: .leading, spacing: 4) {
                 BookCoverView(
                     title: book.title, coverURL: LibraryStorage.shared.coverURL(fileName: book.coverFileName),
-                    accentRGB: book.accentRGB, showsRibbon: book.status == .reading, width: width)
+                    accentRGB: book.accentRGB, showsRibbon: book.status == .reading, width: width
+                )
+                .overlay(alignment: .topLeading) {
+                    if selection.isActive { SelectionMark(isSelected: selection.contains(book.id)).padding(8) }
+                }
                 Text(book.title).font(.rowTitle).foregroundStyle(Color.ink).lineLimit(2).multilineTextAlignment(.leading)
                 Text(book.authorLine).font(.footnote).foregroundStyle(Color.inkSoft).lineLimit(1)
+                BookStatusLine(status: book.status, progress: book.progress, stars: stars, showsLabel: showsStatusLabel)
             }
             .frame(width: width, alignment: .leading)
         }
         .buttonStyle(.plain)
         .contextMenu {
+            Button("Select", systemImage: "checkmark.circle") { actions.select(book) }
             Button("Details", systemImage: "info.circle") { actions.showDetails(book) }
+            Button("Rename", systemImage: "pencil") { actions.rename(book) }
             if book.status != .finished {
                 Button("Mark as finished", systemImage: ReadingStatus.finished.symbol) { actions.setStatus(.finished, book) }
             }
@@ -31,12 +42,43 @@ struct BookCardView: View {
             Button("Delete", systemImage: "trash", role: .destructive) { actions.delete(book) }
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(book.title), by \(book.authorLine), \(book.status.label)")
-        .accessibilityHint("Opens the book")
+        .accessibilityLabel(
+            "\(book.title), by \(book.authorLine), \(BookStatusLine.spokenText(status: book.status, progress: book.progress, stars: stars))"
+        )
+        .accessibilityHint(selection.isActive ? "Selects the book" : "Opens the book")
+        .accessibilityAddTraits(selection.isActive && selection.contains(book.id) ? .isSelected : [])
         .accessibilityAction(named: "Details") { actions.showDetails(book) }
+        .accessibilityAction(named: "Rename") { actions.rename(book) }
         .accessibilityAction(named: book.status == .finished ? "Mark as unread" : "Mark as finished") {
             actions.setStatus(book.status == .finished ? .unread : .finished, book)
         }
         .accessibilityAction(named: "Delete") { actions.delete(book) }
     }
 }
+
+#if DEBUG
+    #Preview("Cards") {
+        let books = PreviewData.samples
+        ScrollView(.horizontal) {
+            HStack(alignment: .top, spacing: 16) {
+                BookCardView(book: books[0], width: 150, actions: .preview)
+                BookCardView(book: books[2], width: 150, actions: .preview, stars: 4.5)
+                BookCardView(book: books[3], width: 150, actions: .preview)
+            }
+            .padding()
+        }
+        .background(Color.pageCream)
+    }
+
+    #Preview("Dark, largest text") {
+        let books = PreviewData.samples
+        HStack(alignment: .top, spacing: 16) {
+            BookCardView(book: books[0], width: 150, actions: .preview)
+            BookCardView(book: books[2], width: 150, actions: .preview, stars: 4.5)
+        }
+        .padding()
+        .background(Color.pageCream)
+        .preferredColorScheme(.dark)
+        .dynamicTypeSize(.accessibility3)
+    }
+#endif

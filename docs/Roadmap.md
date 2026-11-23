@@ -2,6 +2,7 @@
 
 ## Completed
 
+- Library UX: Continue reading card, status line on every cover, shelf counts and See all, search inside the section, sort and filter menu, select several books, clear button and keyboard shortcuts, alerts for failed deletes and rejected drops, shelves refreshed after a save. The refresh after Siri and Shortcuts, Cmd-F, Cmd-I, drops from Files, VoiceOver and the iPhone header at large text still to check on a device
 - Phase 6 (polish), first slice: reading stats screen with a gradient hero card and two charts, Siri and Shortcuts for continuing and finishing a book. The phrases, the app coming forward and VoiceOver on the charts still to check on a device
 - Phase 5 (book data): Fable, Hardcover and Open Library providers behind one fetcher, a matcher, snapshots with source and date, the book info section on the detail screen, the Hardcover token in Settings. The Hardcover query, the live Fable and Open Library calls and VoiceOver still to check on a device
 - Phase 4 (finish and review): finishing a book at the last page or by hand, star rating, private review, reading log with start and finish dates, review card on the detail screen. End-of-book detection on a real EPUB still to check on a device
