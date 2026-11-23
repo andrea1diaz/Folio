@@ -2,6 +2,7 @@
 
 ## Completed
 
+- Phase 6 (polish), first slice: reading stats screen with a gradient hero card and two charts, Siri and Shortcuts for continuing and finishing a book. The phrases, the app coming forward and VoiceOver on the charts still to check on a device
 - Phase 5 (book data): Fable, Hardcover and Open Library providers behind one fetcher, a matcher, snapshots with source and date, the book info section on the detail screen, the Hardcover token in Settings. The Hardcover query, the live Fable and Open Library calls and VoiceOver still to check on a device
 - Phase 4 (finish and review): finishing a book at the last page or by hand, star rating, private review, reading log with start and finish dates, review card on the detail screen. End-of-book detection on a real EPUB still to check on a device
 - Phase 3 (annotations): highlights with decorations in four colors, private comments, bookmarks, an annotations panel with jump, delete and undo, Markdown export. Selection popover, tapping a highlight, decorations after a text size change, VoiceOver and the share sheet still to check on a device
@@ -13,4 +14,4 @@
 
 ## Pending
 
-4. **Polish**: accessibility and performance passes, widgets, Siri shortcut, stats, CloudKit sync once a paid developer account exists
+4. **Polish, rest**: accessibility and performance passes, widgets, CloudKit sync once a paid developer account exists

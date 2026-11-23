@@ -15,6 +15,11 @@
                     session.bookID = books[2].id
                     container.mainContext.insert(session)
                 }
+                for (daysAgo, length, stars) in [(40, 6, 4.0), (75, 12, 5.0), (110, 4, 3.5), (150, 20, 4.5), (200, 9, 0.0), (330, 15, 4.0)] {
+                    let session = ReadingSession(
+                        bookID: UUID(), startedAt: date(daysAgo: daysAgo + length), finishedAt: date(daysAgo: daysAgo), stars: stars)
+                    container.mainContext.insert(session)
+                }
                 for snapshot in [fableSnapshot, openLibrarySnapshot] {
                     snapshot.bookID = books[2].id
                     container.mainContext.insert(snapshot)

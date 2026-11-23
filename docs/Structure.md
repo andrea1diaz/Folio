@@ -42,6 +42,7 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 ### Services/Library
 
 - BookShelf.swift: builds the shelves (rows or a grid) for a section and a search
+- BookLookup.swift: finds a book by id or title, the one to continue and recent ones, for Siri, Shortcuts and the router
 - BookActions.swift: marks a book finished or unread, and deletes a book with its files, annotations, reading log and book data
 - ReadingLog.swift: starts, finishes and rates a book's read-throughs, and counts the days a read took
 
@@ -57,6 +58,11 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 - TokenStore.swift: where the Hardcover token lives, the Keychain
 - BookDataFetcher.swift: asks every source at once, off the main actor
 - BookDataStore.swift: loads, replaces and deletes a book's snapshots
+
+### Services/Stats
+
+- ReadingStats.swift: counts finished reads into books, days, average rating, a rating spread and per month or year buckets, for a year or all time
+- StatsLoader.swift: reads the finished read-throughs the stats are counted from
 
 ### Services/Annotations
 
@@ -81,6 +87,14 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 - SearchHit.swift: one match with the text around it and a position to jump to
 - BookSearch.swift: searches the whole book and returns up to 200 matches with their surrounding text
 - ProgressSaver.swift: saves the reading position and progress about a second after the last page turn
+
+## Folio/Intents
+
+- BookEntity.swift: a book Siri and Shortcuts can name, with its query by id, suggestions and title
+- AppRouter.swift: carries the book an intent wants opened to the library
+- ContinueReadingIntent.swift: opens the book you were reading, or the one you name
+- MarkBookFinishedIntent.swift: marks a book finished without opening the app
+- FolioShortcuts.swift: the spoken phrases for both
 
 ## Folio/Support
 
@@ -121,6 +135,14 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 - BookDataSection.swift: the automatic lookup when a book has none, loading, Refresh and a card per source on the detail screen
 - BookDataCard.swift: one source's score, spice, tags, content warnings and link
 - BookDataNoticeCard.swift: a source that needs a token or couldn't be reached
+
+### Stats
+
+- StatsView.swift: the reading stats screen with year chips, the hero card, tiles and charts
+- StatsHeroCard.swift: books finished on the app's one gradient
+- StatTile.swift: one number with its label and context
+- BooksFinishedChart.swift: books per month, or per year for all time
+- RatingSpreadChart.swift: how many reads got each half star rating
 
 ### Settings
 

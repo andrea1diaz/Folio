@@ -41,6 +41,9 @@ Fable's page layout uses hashed CSS class names, so extraction anchors on visibl
 | `TableOfContents.entries`, `BookSearch.hits` | Chapters in reading order and in-book search (200 matches at most), both return plain values with a locator JSON to jump to |
 | `AnnotationStore` | `@Observable`, one per open book. Loads highlights and bookmarks once with a predicate, keeps them in reading order, undo of the last five deletes. The reader has no live query for annotations |
 | `MarkdownExport` | Highlights by chapter with quotes, colors and comments, then bookmarks. Built from plain values and written to a temporary file that is removed when the panel closes |
+| `ReadingStats.make` | Pure count of finished reads for a year or all time: books, days (reads with a known start only), average rating (rated only), a ten step rating spread and month or year buckets. `StatsLoader` feeds it plain rows |
+| `BookLookup` | Predicate fetches by id, title, the current book (unfinished, opened last) and recent ones, shared by the intents and the library |
+| `ContinueReadingIntent`, `MarkBookFinishedIntent` | Siri and Shortcuts. Continue hands the book to `AppRouter` and opens the app, mark finished goes through `BookActions.setStatus` without opening it and leaves the book unrated |
 | `BookDataFetcher` | Asks Fable, Hardcover and Open Library at once off the main actor, finding an ISBN through Open Library when the book has none. Each source answers found, not found, needs a token, token rejected or failed. A failed ISBN search fails every source rather than storing "no data" |
 | `BookDataStore` | Snapshots by predicate, replaced per source. Not found is stored with its date, failed and needs-token keep what was there |
 | `BookMatcher` | Title match ignoring series, subtitle, case and accents, an exact title preferred over a subtitle edition, author match by surname plus first name or initial |

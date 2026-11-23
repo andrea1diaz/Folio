@@ -43,9 +43,10 @@ One line per folder, every file with what it does is in `docs/Structure.md`.
 
 - `App/`: entry point, root view, shared store (`AppModelContainer`)
 - `Models/`: SwiftData models and their pure helpers. `Schema/`: frozen schema versions and the migration plan
-- `Services/`: no views. `Import/`, `Library/`, `Reading/`, `Annotations/`, `BookData/`
+- `Services/`: no views. `Import/`, `Library/`, `Reading/`, `Annotations/`, `BookData/`, `Stats/`
+- `Intents/`: Siri and Shortcuts (App Intents), the book entity and the router that hands a book to the library
 - `Support/`: small shared helpers, logging, radius tokens
-- `Views/`: one folder per feature (`Library`, `BookDetail`, `Reader`, `Review`, `Settings`)
+- `Views/`: one folder per feature (`Library`, `BookDetail`, `Reader`, `Review`, `Stats`, `Settings`)
 - `Preview/`: preview and sample data (debug only)
 - `FolioTests/`: swift-testing suites, one per builder or service, all `@MainActor`
 

@@ -65,6 +65,14 @@ struct PaletteContrastTests {
         }
     }
 
+    @Test(arguments: appearances)
+    func inkReadsOnBothEndsOfTheHeroGradient(style: Appearance) {
+        for (name, color) in [("start", Color.heroStart), ("end", Color.heroEnd)] {
+            let ratio = contrast(.ink, color, style)
+            #expect(ratio >= 4.5, "ink on hero \(name): \(ratio)")
+        }
+    }
+
     @Test func increaseContrastNeverWeakensInk() {
         for (name, surface) in Self.surfaces {
             for style in [UIUserInterfaceStyle.light, .dark] {

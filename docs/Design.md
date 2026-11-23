@@ -36,6 +36,7 @@ Colors, each with a dark value, a `boost` when used for text or an icon, and a c
 | `bookmarkGold` | bookmark ribbon, selected chip | `#F2B04C` |
 | `highlightViolet` / `highlightBlue` / `highlightGreen` / `highlightPink` | highlight colors, the same in light and dark, drawn with an ink outline and always named | `#9C79D6`, `#5F8CDB`, `#928E4E`, `#DC8CC1` |
 | `onHighlight` | a mark on a highlight color | `#2B211C` |
+| `heroStart` / `heroEnd` | the stats hero card gradient, the only gradient, text on it is `ink` | peach `#F6D5C4` to gold `#F3DFA6` |
 | `statusReading` / `statusFinished` / `statusUnread` | status pills, each with an icon | purple `#8E7BC4`, green `#5E9E6E`, blue-grey `#6F8BA8` |
 
 Identity and status never mix: the cover shows what a book is, the status pill shows where you are with it. Status always has an icon or words.

@@ -17,6 +17,8 @@ struct LibraryView: View {
     @State private var bookToDelete: Book?
     @State private var finishedBook: FinishedBook?
     @State private var showsSettings = false
+    @State private var showsStats = false
+    private let router = AppRouter.shared
     @State private var isDropTargeted = false
 
     var body: some View {
@@ -58,8 +60,11 @@ struct LibraryView: View {
         }
         .fullScreenCover(item: $openedBook) { ReaderView(book: $0) }
         .reviewSheet(for: $finishedBook)
+        .task { openRoutedBook() }
+        .onChange(of: router.bookToOpen) { openRoutedBook() }
         .sheet(isPresented: $showsSettings) { SettingsView() }
         .navigationDestination(item: $detailBook) { BookDetailView(book: $0) }
+        .navigationDestination(isPresented: $showsStats) { StatsView() }
         .confirmationDialog(
             "Delete \(bookToDelete?.title ?? "this book")?", isPresented: deleteIsShown, titleVisibility: .visible
         ) {
@@ -96,6 +101,13 @@ struct LibraryView: View {
         Binding(get: { bookToDelete != nil }, set: { if !$0 { bookToDelete = nil } })
     }
 
+    /// Opens the book a Siri or Shortcuts request named.
+    private func openRoutedBook() {
+        guard let id = router.bookToOpen else { return }
+        router.bookToOpen = nil
+        openedBook = BookLookup.book(id: id, context: context)
+    }
+
     private var cardActions: BookCardActions {
         BookCardActions(
             open: { openedBook = $0 },
@@ -129,6 +141,7 @@ struct LibraryView: View {
                 }
                 .disabled(importSession.isImporting)
                 .accessibilityLabel(importSession.isImporting ? "Importing" : "Import books")
+                ReaderCircleButton(systemImage: "chart.bar", label: "Reading stats") { showsStats = true }
                 ReaderCircleButton(systemImage: "gearshape", label: "Settings") { showsSettings = true }
             }
         }
