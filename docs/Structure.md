@@ -13,13 +13,15 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 - Book.swift: an EPUB in the library, its reading status, last position, cover file and accent color. Also `ReadingStatus`
 - Highlight.swift: a marked passage with its text, color, private comment and position, linked to a book by id
 - Bookmark.swift: a saved page, linked to a book by id
+- ReadingSession.swift: one read-through of a book with its start and finish dates, star rating and private review, linked to a book by id
 - HighlightColor.swift: the four highlight colors, each with a name
 - LibrarySection.swift: the sections the rail switches between (library, reading, finished, unread)
 
 ### Models/Schema
 
 - SchemaV1.swift: the first store version (books only), frozen
-- SchemaV2.swift: adds highlights and bookmarks, names the live model classes
+- SchemaV2.swift: adds highlights and bookmarks, frozen
+- SchemaV3.swift: adds reading sessions, names the live model classes
 - FolioMigrationPlan.swift: every store version and how to move between them
 
 ## Folio/Services
@@ -36,7 +38,8 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 ### Services/Library
 
 - BookShelf.swift: builds the shelves (rows or a grid) for a section and a search
-- BookActions.swift: marks a book finished or unread, and deletes a book with its files
+- BookActions.swift: marks a book finished or unread, and deletes a book with its files, annotations and reading log
+- ReadingLog.swift: starts, finishes and rates a book's read-throughs, and counts the days a read took
 
 ### Services/Annotations
 
@@ -86,7 +89,17 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 
 ### BookDetail
 
-- BookDetailView.swift: one book with its cover, status, progress, a Read button, language and ISBN
+- BookDetailView.swift: one book with its cover, status, progress, a Read button, its review and reading log, language and ISBN
+
+### Review
+
+- StarRating.swift: five stars to tap in half steps, tap the same value to clear, adjustable with VoiceOver
+- FinishedBook.swift: a book just finished, and the `reviewSheet(for:)` that asks for its rating and review
+- ReviewSheet.swift: the sheet to rate a book and write a private review, shown when a book is finished and when editing
+- RatingStars.swift: a rating shown as stars with its words
+- ReviewCard.swift: your latest review on the detail screen, or an invitation to rate
+- ReadingLogRow.swift: one read-through with its dates, days and rating
+- BookReviewSection.swift: the review card and reading log of one book
 
 ### Reader
 

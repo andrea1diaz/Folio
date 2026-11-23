@@ -15,6 +15,7 @@ struct LibraryView: View {
     @State private var openedBook: Book?
     @State private var detailBook: Book?
     @State private var bookToDelete: Book?
+    @State private var finishedBook: FinishedBook?
     @State private var isDropTargeted = false
 
     var body: some View {
@@ -55,6 +56,7 @@ struct LibraryView: View {
             isDropTargeted = $0
         }
         .fullScreenCover(item: $openedBook) { ReaderView(book: $0) }
+        .reviewSheet(for: $finishedBook)
         .navigationDestination(item: $detailBook) { BookDetailView(book: $0) }
         .confirmationDialog(
             "Delete \(bookToDelete?.title ?? "this book")?", isPresented: deleteIsShown, titleVisibility: .visible
@@ -97,7 +99,8 @@ struct LibraryView: View {
             open: { openedBook = $0 },
             showDetails: { detailBook = $0 },
             setStatus: { status, book in
-                BookActions.setStatus(status, for: book, context: context)
+                let session = BookActions.setStatus(status, for: book, context: context)
+                if status == .finished, let session { finishedBook = FinishedBook(session: session, title: book.title) }
                 rebuild()
             },
             delete: { bookToDelete = $0 })

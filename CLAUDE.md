@@ -43,17 +43,17 @@ One line per folder, every file with what it does is in `docs/Structure.md`.
 
 - `App/`: entry point, root view, shared store (`AppModelContainer`)
 - `Models/`: SwiftData models and their pure helpers. `Schema/`: frozen schema versions and the migration plan
-- `Services/`: no views. `Import/`, `Reading/`, `Annotations/`, planned: `BookData/`
+- `Services/`: no views. `Import/`, `Library/`, `Reading/`, `Annotations/`, planned: `BookData/`
 - `Support/`: small shared helpers, logging, radius tokens
-- `Views/`: one folder per feature (`Library`, later `Reader`, `Annotations`, `Review`, `BookDetail`, `Settings`)
+- `Views/`: one folder per feature (`Library`, `BookDetail`, `Reader`, `Review`, later `Settings`)
 - `Preview/`: preview and sample data (debug only)
 - `FolioTests/`: swift-testing suites, one per builder or service, all `@MainActor`
 
 ## Schema versions
 
 The store is versioned (`Models/Schema/`). The latest `SchemaVn` names the live model classes.
-- **Lightweight changes** (a new model, a new field with a default, a new optional or to-many relationship): edit the model, nothing else
-- **Anything else** (rename, type change, a new required field without a default, splitting or merging models): copy every changed class as it is now into `SchemaVn`, add `SchemaVn+1` naming the live classes, add it and a `MigrationStage` to `FolioMigrationPlan`, point `AppModelContainer.schema` at it, and add a test that saves a `SchemaVn` store and opens it with the plan
+- **Lightweight changes** (a new model, a new field with a default, a new optional or to-many relationship): add `SchemaVn+1` naming the live classes (the new model included) and a lightweight `MigrationStage` to `FolioMigrationPlan`, point `AppModelContainer.schema` at it, and add a test that a `SchemaVn` store opens. Never edit a model in place once a version has shipped
+- **Anything else** (rename, type change, a new required field without a default, splitting or merging models): copy every changed class as it is now into `SchemaVn`, then the same steps with a custom `MigrationStage`
 - Never edit a frozen `SchemaVn` class
 
 ## Privacy

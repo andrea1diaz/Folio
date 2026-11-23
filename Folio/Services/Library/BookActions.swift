@@ -4,24 +4,31 @@ import SwiftData
 
 /// What the person can do to a book from the library: change where they are with it, or delete it.
 enum BookActions {
-    /// Finished books are fully read, unread books start again from the first page.
+    /// Finished books are fully read and get their read-through closed, unread books start again from the first page and
+    /// drop a read-through still going. Returns the read-through that was just finished.
     @MainActor
-    static func setStatus(_ status: ReadingStatus, for book: Book, context: ModelContext) {
+    @discardableResult
+    static func setStatus(_ status: ReadingStatus, for book: Book, context: ModelContext) -> ReadingSession? {
+        let previous = book.status
+        var finished: ReadingSession?
         book.status = status
         switch status {
         case .finished:
             book.progress = 1
+            if previous != .finished { finished = ReadingLog.finish(book, context: context) }
         case .unread:
             book.progress = 0
             book.lastLocatorJSON = ""
+            ReadingLog.dropOpenSession(for: book.id, context: context)
         case .reading:
             break
         }
         context.saveOrLog()
+        return finished
     }
 
-    /// Removes the book, its annotations and its files from Folio. The file in the Files app it came from is untouched.
-    /// When the annotations can't be removed nothing is deleted, so none are left without a book.
+    /// Removes the book, its annotations, its reading log and its files from Folio. The file in the Files app it came from is untouched.
+    /// When they can't be removed nothing is deleted, so none are left without a book.
     @MainActor
     @discardableResult
     static func delete(_ book: Book, storage: LibraryStorage = .shared, context: ModelContext) -> Bool {
@@ -29,8 +36,9 @@ enum BookActions {
         do {
             try context.delete(model: Highlight.self, where: #Predicate { $0.bookID == bookID })
             try context.delete(model: Bookmark.self, where: #Predicate { $0.bookID == bookID })
+            try ReadingLog.deleteAll(for: bookID, context: context)
         } catch {
-            AppLog.data.error("Deleting annotations failed, the book was kept: \(error.localizedDescription, privacy: .public)")
+            AppLog.data.error("Deleting annotations and reading log failed, the book was kept: \(error.localizedDescription, privacy: .public)")
             return false
         }
         storage.remove(fileName: book.fileName, coverFileName: book.coverFileName)

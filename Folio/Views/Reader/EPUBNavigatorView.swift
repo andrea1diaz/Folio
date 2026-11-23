@@ -92,6 +92,12 @@ struct EPUBNavigatorView: UIViewControllerRepresentable {
             }
         }
 
+        /// Keeps the text clear of the title bar and the buttons, which sit over the page.
+        func navigatorContentInset(_ navigator: VisualNavigator) -> UIEdgeInsets? {
+            let safe = navigator.view.window?.safeAreaInsets ?? .zero
+            return UIEdgeInsets(top: safe.top + 72, left: 0, bottom: safe.bottom + 88, right: 0)
+        }
+
         /// The selection gets our own popover, so the system menu stays hidden.
         func navigator(_ navigator: SelectableNavigator, shouldShowMenuForSelection selection: Selection) -> Bool {
             if let snapshot = SelectionSnapshot(selection) { onSelection(snapshot) }

@@ -7,10 +7,11 @@
 | `Book` | An EPUB in the library | title, authors, isbn, language, fileName, coverFileName, accentRGB, contentHash, status, progress, lastLocatorJSON |
 | `Highlight` | A marked passage | bookID, locatorJSON, quote, chapterTitle, color, comment, position, createdAt |
 | `Bookmark` | A saved page | bookID, locatorJSON, chapterTitle, position, createdAt |
+| `ReadingSession` | One read-through | bookID, startedAt (nil when unknown), finishedAt (nil while reading), rating (in half stars, 0 means none, 1 to 10), review |
 
-Annotations link to a book by `bookID`, not a relationship, so saving one never changes a `Book`. `BookActions.delete` removes them with the book.
+Annotations link to a book by `bookID`, not a relationship, so saving one never changes a `Book`. `BookActions.delete` removes them with the book. Reading sessions link the same way.
 
-Planned: `ReadingSessionEntry` (rating and private comment), `BookDataSnapshot`, `Shelf`, `Tag`. See `docs/Roadmap.md`.
+Planned: `BookDataSnapshot`, `Shelf`, `Tag`. See `docs/Roadmap.md`.
 
 ## Book data sources
 
@@ -31,7 +32,8 @@ Fable's page layout uses hashed CSS class names, so extraction anchors on visibl
 | `ImportSession` | `@Observable`, runs many imports and words the result for the alert |
 | `LibraryStorage` | Application Support/Folio/Books and /Covers. Tests pass their own root |
 | `BookShelf.make` | Pure builder for the library shelves |
-| `BookActions` | `setStatus` (finished sets progress to 1, unread resets position and progress) and `delete` (removes the EPUB, the cover and the row, never the original file) |
+| `BookActions` | `setStatus` (finished sets progress to 1 and closes the reading session, unread resets position and progress and drops an open session, finished reads are kept) and `delete` (removes the EPUB, the cover and the row, never the original file) |
+| `ReadingLog` | `startIfNeeded` opens a session when reading begins, `finish` closes it (or records a finished read with no start), `save` keeps a clamped rating and a trimmed review, `latestFinishedOrRecord` finds the read to rate, `days` counts a read's length |
 | `PublicationLoader.open` | Readium opener shared by the import and the reader |
 | `ProgressSaver` | Debounced save of the locator JSON, progress and status while reading |
 | `ReaderSettings`, `ReaderPreferences` | Text size, page color and layout kept in `@AppStorage` for every book, mapped to Readium preferences |

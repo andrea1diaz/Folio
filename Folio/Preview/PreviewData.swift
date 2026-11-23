@@ -9,9 +9,32 @@
                 fatalError("Could not create the preview container")
             }
             if !empty {
-                for book in samples { container.mainContext.insert(book) }
+                let books = samples
+                for book in books { container.mainContext.insert(book) }
+                for session in [ratedSession, earlierSession] {
+                    session.bookID = books[2].id
+                    container.mainContext.insert(session)
+                }
             }
             return container
+        }
+
+        static var ratedSession: ReadingSession {
+            ReadingSession(
+                bookID: UUID(), startedAt: date(daysAgo: 20), finishedAt: date(daysAgo: 3), stars: 3.5,
+                review: "Fast and fun, the ending dragged a little.")
+        }
+
+        static var earlierSession: ReadingSession {
+            ReadingSession(bookID: UUID(), startedAt: date(daysAgo: 400), finishedAt: date(daysAgo: 390), stars: 5)
+        }
+
+        static var openSession: ReadingSession {
+            ReadingSession(bookID: UUID(), startedAt: date(daysAgo: 2))
+        }
+
+        private static func date(daysAgo: Int) -> Date {
+            Calendar.current.date(byAdding: .day, value: -daysAgo, to: .now) ?? .now
         }
 
         static let quote = "She kept the letter in the drawer by the window, unread, until the day the house was sold."

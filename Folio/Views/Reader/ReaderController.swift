@@ -10,6 +10,8 @@ final class ReaderController {
     }
     @ObservationIgnored private var decorations: [Decoration] = []
     var currentLocation: ReaderLocation?
+    /// Called when a page turn forward can't move because the book has ended.
+    @ObservationIgnored var onReachedEnd: () -> Void = {}
 
     /// The chapter file being read, for marking it in the contents.
     var currentHref: String? { currentLocation?.href }
@@ -23,14 +25,21 @@ final class ReaderController {
         toRight != isRightToLeft
     }
 
+    /// A forward turn that can't move near the end of the book means the last page was reached.
+    static func isEnd(moved: Bool, forward: Bool, progress: Double) -> Bool {
+        forward && !moved && progress > 0.9
+    }
+
     func turn(forward: Bool) {
         guard let navigator else { return }
         Task {
-            if forward {
-                _ = await navigator.goForward(options: NavigatorGoOptions())
-            } else {
-                _ = await navigator.goBackward(options: NavigatorGoOptions())
-            }
+            let moved =
+                if forward {
+                    await navigator.goForward(options: NavigatorGoOptions())
+                } else {
+                    await navigator.goBackward(options: NavigatorGoOptions())
+                }
+            if Self.isEnd(moved: moved, forward: forward, progress: currentLocation?.position ?? 0) { onReachedEnd() }
         }
     }
 

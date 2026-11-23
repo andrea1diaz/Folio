@@ -23,6 +23,7 @@ struct ReaderView: View {
     @State private var sheet: ReaderSheet?
     @State private var contents: [ContentsEntry]?
     @State private var annotations: ReaderAnnotations?
+    @State private var finishedBook: FinishedBook?
     private var storedSettings = StoredReaderSettings()
 
     var body: some View {
@@ -84,6 +85,7 @@ struct ReaderView: View {
             case .settings: ReaderSettingsSheet()
             }
         }
+        .reviewSheet(for: $finishedBook)
         .sheet(item: commentTarget) { highlight in
             CommentSheet(
                 quote: highlight.quote, color: highlight.color, comment: highlight.comment,
@@ -91,6 +93,7 @@ struct ReaderView: View {
         }
         .task {
             saver = ProgressSaver(book: book, context: context)
+            controller.onReachedEnd = { finishBook() }
             annotations = ReaderAnnotations(
                 store: AnnotationStore(bookID: book.id, context: context), controller: controller,
                 chapterTitle: { await chapterTitle(forHref: $0, title: $1) })
@@ -150,6 +153,13 @@ struct ReaderView: View {
         let loaded = await TableOfContents.entries(of: publication)
         contents = loaded
         return loaded
+    }
+
+    /// The last page was reached: the book is finished, and a book not finished before is asked for a rating and review.
+    private func finishBook() {
+        guard book.status != .finished else { return }
+        finishedBook = BookActions.setStatus(.finished, for: book, context: context).map { FinishedBook(session: $0, title: book.title) }
+        UIAccessibility.post(notification: .announcement, argument: "You finished the book")
     }
 
     private func go(toLocatorJSON json: String) {

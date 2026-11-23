@@ -1,8 +1,8 @@
 import SwiftData
 
-/// Adds highlights and bookmarks. While it is the latest version it names the live model
-/// classes; before a change that SwiftData can't migrate on its own, copy each changed class
-/// into this enum as it is now, so this version keeps describing the stored data.
+/// Adds highlights and bookmarks. It must keep describing the data stored at this version, so before
+/// `Book`, `Highlight` or `Bookmark` change in a way SwiftData can't migrate on its own, copy the class
+/// as it is now into this enum.
 enum SchemaV2: VersionedSchema {
     static let versionIdentifier = Schema.Version(2, 0, 0)
 
