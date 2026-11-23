@@ -30,6 +30,8 @@ Fable's page layout uses hashed CSS class names, so extraction anchors on visibl
 | `BookActions` | `setStatus` (finished sets progress to 1, unread resets position and progress) and `delete` (removes the EPUB, the cover and the row, never the original file) |
 | `PublicationLoader.open` | Readium opener shared by the import and the reader |
 | `ProgressSaver` | Debounced save of the locator JSON, progress and status while reading |
+| `ReaderSettings`, `ReaderPreferences` | Text size, page color and layout kept in `@AppStorage` for every book, mapped to Readium preferences |
+| `TableOfContents.entries`, `BookSearch.hits` | Chapters in reading order and in-book search (200 matches at most), both return plain values with a locator JSON to jump to |
 | `ReadingProgress.status` | Unread becomes reading once progress moves, finished stays finished |
 | `ISBN.normalized` | ISBN-13 from a URN, a bare ISBN-13 or an ISBN-10 |
 

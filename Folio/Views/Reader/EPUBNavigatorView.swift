@@ -7,22 +7,24 @@ import SwiftUI
 struct EPUBNavigatorView: UIViewControllerRepresentable {
     let publication: Publication
     let initialLocatorJSON: String
+    let settings: ReaderSettings
+    let controller: ReaderController
     let onLocationChange: (String?, Double) -> Void
     let onFailure: () -> Void
     let onTap: () -> Void
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(onLocationChange: onLocationChange, onTap: onTap)
+        Coordinator(controller: controller, settings: settings, onLocationChange: onLocationChange, onTap: onTap)
     }
 
     func makeUIViewController(context: Context) -> UIViewController {
-        let initial = initialLocatorJSON.isEmpty ? nil : try? Locator(jsonString: initialLocatorJSON)
+        let initial = initialLocatorJSON.isEmpty ? nil : LocatorJSON.decode(initialLocatorJSON)
         do {
             let navigator = try EPUBNavigatorViewController(
                 publication: publication, initialLocation: initial,
-                config: .init(preferences: EPUBPreferences(theme: .sepia)))
+                config: .init(preferences: ReaderPreferences.make(from: settings)))
             navigator.delegate = context.coordinator
-            context.coordinator.navigator = navigator
+            controller.navigator = navigator
             return navigator
         } catch {
             AppLog.files.error("Navigator failed: \(error.localizedDescription, privacy: .public)")
@@ -31,43 +33,43 @@ struct EPUBNavigatorView: UIViewControllerRepresentable {
         }
     }
 
-    func updateUIViewController(_ controller: UIViewController, context: Context) {
+    func updateUIViewController(_ viewController: UIViewController, context: Context) {
         context.coordinator.onLocationChange = onLocationChange
         context.coordinator.onTap = onTap
+        if context.coordinator.settings != settings {
+            context.coordinator.settings = settings
+            controller.navigator?.submitPreferences(ReaderPreferences.make(from: settings))
+        }
     }
 
     final class Coordinator: NSObject, EPUBNavigatorDelegate {
         var onLocationChange: (String?, Double) -> Void
         var onTap: () -> Void
-        weak var navigator: EPUBNavigatorViewController?
+        var settings: ReaderSettings
+        let controller: ReaderController
 
-        init(onLocationChange: @escaping (String?, Double) -> Void, onTap: @escaping () -> Void) {
+        init(
+            controller: ReaderController, settings: ReaderSettings,
+            onLocationChange: @escaping (String?, Double) -> Void, onTap: @escaping () -> Void
+        ) {
+            self.controller = controller
+            self.settings = settings
             self.onLocationChange = onLocationChange
             self.onTap = onTap
         }
 
         func navigator(_ navigator: Navigator, locationDidChange locator: Locator) {
-            onLocationChange(try? locator.jsonString(), locator.locations.totalProgression ?? 0)
+            controller.currentHref = locator.href.string
+            onLocationChange(LocatorJSON.encode(locator), locator.locations.totalProgression ?? 0)
         }
 
         func navigator(_ navigator: VisualNavigator, didTapAt point: CGPoint) {
             let width = navigator.view.bounds.width
-            guard width > 0, let epub = self.navigator else { return }
-            let isRightToLeft = epub.presentation.readingProgression == .rtl
+            guard width > 0 else { return }
             switch point.x / width {
-            case ..<0.25: turn(epub, forward: isRightToLeft)
-            case 0.75...: turn(epub, forward: !isRightToLeft)
+            case ..<0.25: controller.turn(toRight: false)
+            case 0.75...: controller.turn(toRight: true)
             default: onTap()
-            }
-        }
-
-        private func turn(_ navigator: EPUBNavigatorViewController, forward: Bool) {
-            Task {
-                if forward {
-                    _ = await navigator.goForward(options: NavigatorGoOptions())
-                } else {
-                    _ = await navigator.goBackward(options: NavigatorGoOptions())
-                }
             }
         }
 

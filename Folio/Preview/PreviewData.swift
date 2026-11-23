@@ -14,6 +14,20 @@
             return container
         }
 
+        static let contents = [
+            ContentsEntry(id: 0, title: "Chapter one", depth: 0, href: "ch1.xhtml", locatorJSON: ""),
+            ContentsEntry(id: 1, title: "A quiet beginning", depth: 1, href: "ch1b.xhtml", locatorJSON: ""),
+            ContentsEntry(id: 2, title: "Chapter two", depth: 0, href: "ch2.xhtml", locatorJSON: ""),
+        ]
+
+        static let searchHits = [
+            SearchHit(
+                id: 0, chapter: "Chapter one", before: "She kept the letter in the ", match: "drawer", after: " by the window, unread.",
+                locatorJSON: ""),
+            SearchHit(
+                id: 1, chapter: "Chapter two", before: "He opened the ", match: "drawer", after: " and found nothing at all.", locatorJSON: ""),
+        ]
+
         static var samples: [Book] {
             let books = [
                 book("Powerless", "Lauren Roberts", "9781665954907", .reading, 0x7A3E4F, daysAgo: 1),
