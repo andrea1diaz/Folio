@@ -1,0 +1,18 @@
+import SwiftUI
+
+/// Folio is light by default, like its design. The setting stays so dark or the system's choice can be offered later.
+enum AppearanceSetting: String {
+    case light
+    case dark
+    case system
+
+    static let storageKey = "appearance"
+
+    var colorScheme: ColorScheme? {
+        switch self {
+        case .light: .light
+        case .dark: .dark
+        case .system: nil
+        }
+    }
+}

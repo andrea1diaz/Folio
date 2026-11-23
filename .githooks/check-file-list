@@ -1,0 +1,40 @@
+#!/usr/bin/env python3
+"""Checks that docs/Structure.md lists every Swift file in Folio/ and names
+no file that is gone. A file counts as listed by its name, as a "+Name" extension within its
+main file's entry ("SymptomBatchLogView.swift (+Picking: ..."), or by its type name in
+backticks on a folder line ("Cards/: `VisitDateCard`, ...").
+Usage: check-file-list [repo root]"""
+
+import os
+import re
+import sys
+
+root = sys.argv[1] if len(sys.argv) > 1 else "."
+tree = open(os.path.join(root, "docs", "Structure.md"), encoding="utf-8").read()
+
+files = []
+for folder, _, names in os.walk(os.path.join(root, "Folio")):
+    files += [os.path.relpath(os.path.join(folder, name), root) for name in names if name.endswith(".swift")]
+
+
+def listed(path):
+    base = os.path.basename(path)
+    if base in tree:
+        return True
+    extension = re.match(r"(.+)\+(.+)\.swift$", base)
+    if extension:
+        entry = tree.find(extension.group(1) + ".swift")
+        if entry >= 0 and "+" + extension.group(2) in tree[entry:entry + 600]:
+            return True
+    return "`" + base[: -len(".swift")] + "`" in tree
+
+
+unlisted = sorted(path for path in files if not listed(path))
+on_disk = {os.path.basename(path) for path in files}
+gone = sorted(name for name in set(re.findall(r"[A-Za-z0-9+]+\.swift", tree)) if not name.startswith("+") and name not in on_disk)
+
+for path in unlisted:
+    print(f"  not in docs/Structure.md: {path}")
+for name in gone:
+    print(f"  in docs/Structure.md but not on disk: {name}")
+sys.exit(1 if unlisted or gone else 0)

@@ -1,0 +1,16 @@
+import SwiftUI
+
+/// SF Rounded where the eye lands first (titles, numbers, chips, capsule buttons), body text
+/// stays SF. Every token is a text style, so it scales with Dynamic Type.
+extension Font {
+    /// A tab or screen's large title.
+    static let tabTitle = Font.system(.largeTitle, design: .rounded, weight: .bold)
+    /// Card, section and shelf titles ("Currently reading").
+    static let cardTitle = Font.system(.title3, design: .rounded, weight: .semibold)
+    /// A book's title under its cover or on a list row.
+    static let rowTitle = Font.system(.subheadline, design: .rounded, weight: .semibold)
+    /// Chips, pills and small labels drawn on a capsule.
+    static let chip = Font.system(.caption, design: .rounded, weight: .semibold)
+    /// The label of a filled capsule button.
+    static let capsuleButton = Font.system(.subheadline, design: .rounded, weight: .semibold)
+}

@@ -1,0 +1,85 @@
+import SwiftUI
+import Testing
+import UIKit
+
+@testable import Folio
+
+@MainActor
+struct PaletteContrastTests {
+    nonisolated struct Appearance: Sendable, CustomTestStringConvertible {
+        let style: UIUserInterfaceStyle
+        let contrast: UIAccessibilityContrast
+        var testDescription: String { "\(style == .dark ? "dark" : "light")\(contrast == .high ? ", increased contrast" : "")" }
+        @MainActor var traits: UITraitCollection {
+            UITraitCollection { traits in
+                traits.userInterfaceStyle = style
+                traits.accessibilityContrast = contrast
+            }
+        }
+    }
+
+    /// Light and dark, each with Increase Contrast off and on.
+    nonisolated static let appearances: [Appearance] = [
+        Appearance(style: .light, contrast: .normal), Appearance(style: .light, contrast: .high),
+        Appearance(style: .dark, contrast: .normal), Appearance(style: .dark, contrast: .high),
+    ]
+
+    static let surfaces: [(String, Color)] = [("page", .pageCream), ("card", .cardCream), ("field", .fieldCream)]
+    static let statuses: [(String, Color)] = [("reading", .statusReading), ("finished", .statusFinished), ("unread", .statusUnread)]
+
+    @Test(arguments: appearances)
+    func inkReadsOnEverySurface(style: Appearance) {
+        for (name, surface) in Self.surfaces {
+            let ink = contrast(.ink, surface, style)
+            let soft = contrast(.inkSoft, surface, style)
+            #expect(ink >= 4.5, "ink on \(name): \(ink)")
+            #expect(soft >= 4.5, "soft ink on \(name): \(soft)")
+        }
+    }
+
+    @Test(arguments: appearances)
+    func statusIconsReadOnTheCard(style: Appearance) {
+        for (name, color) in Self.statuses {
+            let ratio = contrast(color, .cardCream, style)
+            #expect(ratio >= 3, "\(name) on card: \(ratio)")
+        }
+    }
+
+    @Test(arguments: appearances)
+    func coralReadsAsAnIconAndHoldsWhiteLabels(style: Appearance) {
+        let onPage = contrast(.accentCoral, .pageCream, style)
+        let white = contrast(.onAccent, .accentCoral, style)
+        #expect(onPage >= 3, "coral on page: \(onPage)")
+        #expect(white >= 3, "white on coral: \(white)")
+    }
+
+    @Test func increaseContrastNeverWeakensInk() {
+        for (name, surface) in Self.surfaces {
+            for style in [UIUserInterfaceStyle.light, .dark] {
+                let normal = contrast(.ink, surface, Appearance(style: style, contrast: .normal))
+                let boosted = contrast(.ink, surface, Appearance(style: style, contrast: .high))
+                #expect(boosted >= normal, "ink on \(name): \(normal) to \(boosted)")
+            }
+        }
+    }
+
+    private func contrast(_ a: Color, _ b: Color, _ style: Appearance) -> Double {
+        let la = luminance(a, style)
+        let lb = luminance(b, style)
+        return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
+    }
+
+    private func luminance(_ color: Color, _ style: Appearance) -> Double {
+        let resolved = UIColor(color).resolvedColor(with: style.traits)
+        var red: CGFloat = 0
+        var green: CGFloat = 0
+        var blue: CGFloat = 0
+        var alpha: CGFloat = 0
+        resolved.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+        func linear(_ channel: CGFloat) -> Double {
+            let c = Double(channel)
+            return c <= 0.03928 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue)
+    }
+}

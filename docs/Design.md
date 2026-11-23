@@ -1,0 +1,57 @@
+# Design
+
+Direction taken from the three reference images: a warm, soft, bookish look. Flat cream pages, rounded cards, chunky pill buttons, one coral accent, and book covers drawn as little 3D books with a colored spine and a bookmark ribbon.
+
+Hex values below are estimates read off the images. Tune them in a preview before they become tokens.
+
+## What we take from each reference
+
+| Reference | Take | Leave |
+|---|---|---|
+| Phone home (Hi, Sarah) | Greeting header with avatar, rounded search field with a round coral search button, a row of category icons, "Popular" and "eBooks" rows with "View all" pill and prev/next round buttons, bottom tab bar | Cart, shop, sale banner |
+| iPad dashboard | Left icon rail (library, favorites, finished, reading, bookmarks), big cover shelf, a feature banner with a stack of books, a right side panel | Chat (the right panel becomes **book info**: score, tags, spice, warnings, and later annotations), subscribe button |
+| Bestsellers and profile cards | Gradient hero card for a "reading stats" or "year in books" card, list rows with a round icon, a pill "sign out" style button | Audiobook player (maybe later) |
+| Spec sheet | 24 pt page margin, 12 pt between chips, 16 pt between cover cards, 24 pt between sections | none |
+
+## Mapping to Folio screens
+
+- **Library (iPad)**: left rail with icons for Library, Reading, Finished, Shelves, Bookmarks and Settings. Main column: search field, shelf and tag chips, then rows "Currently reading", "Recently added", "Finished". Right panel appears when a book is selected (book info).
+- **Library (iPhone)**: same rows, bottom tab bar with the same five icons.
+- **Book detail**: big 3D cover, title and author, status pill, rating, Fable and Hardcover data cards (score, tags, spice, content warnings as pills), private comment card.
+- **Reader**: chrome hides on tap. Reader themes (paper, sepia, night) follow the same cream and brown family. Toolbar uses round cream buttons.
+- **Annotations panel**: rows with a round icon badge in the highlight color plus its name, like the profile list rows.
+
+## Tokens to define (in `AppColors.swift` and `Typography.swift`)
+
+Colors, each with a dark value, a `boost` when used for text or an icon, and a contrast test:
+
+| Token | Role | Light (approx) |
+|---|---|---|
+| `pageCream` | page background | `#F3EBDD` |
+| `cardCream` | cards and rows | `#EFE3D3` |
+| `fieldCream` | inputs and chips on a card | `#F8F2E8` |
+| `ink` | body text and titles | `#5B4A42` |
+| `inkSoft` | secondary text | `#8A776C` |
+| `accentCoral` | primary buttons, search button, author names | `#E8575A` |
+| `bookmarkGold` | bookmark ribbon, selected chip | `#F2B04C` |
+| `statusReading` / `statusFinished` / `statusUnread` | status pills, each with an icon | purple `#8E7BC4`, green `#5E9E6E`, blue-grey `#6F8BA8` |
+
+Identity and status never mix: the cover shows what a book is, the status pill shows where you are with it. Status always has an icon or words.
+
+Type, through tokens only: SF Rounded for titles, numbers, chips and capsule buttons (the references use a rounded display face), SF for body and captions. Sizes come from text styles so Dynamic Type works. Two weights, regular and semibold. Sentence case.
+
+Shape: `CornerRadius` inner 12 and small 8 today (add card 20 and row 16 when a screen first needs them). Chips, pills and round buttons are capsules. No gradients except the hero card, no material in scroll views, no shadows inside scroll views.
+
+## The 3D book cover (`BookCoverView`)
+
+- The EPUB cover image fills the front face, clipped to a rounded rectangle.
+- A bottom spine strip in the book's accent color, with a small ribbon in `bookmarkGold`. The accent color is **derived from the cover image once** at import (dominant color, stored on the book), never typed by hand.
+- Cover downsampled once and cached. No cover: a flat color card with the title, in the derived color or a neutral.
+- The ribbon doubles as a status cue: gold ribbon when bookmarked or in progress, hidden when unread.
+- VoiceOver reads "Title, by Author, status", the ribbon is decorative.
+
+## Accessibility notes
+
+- Ink on cream and white on coral must hit 4.5:1 in light, dark and Increase Contrast. Coral text on cream usually fails, so use it for fills and icons, and use `ink` for text, except large author names if the contrast test passes.
+- Category icons need labels. Round icon-only buttons (search, previous, next) need accessibility labels.
+- Layout stacks at accessibility text sizes, the icon rail collapses to a menu on narrow widths.

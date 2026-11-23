@@ -1,0 +1,38 @@
+# Reference
+
+## SwiftData models
+
+| Model | Purpose | Key fields |
+|---|---|---|
+| `Book` | An EPUB in the library | title, authors, isbn, language, fileName, coverFileName, accentRGB, contentHash, status, progress, lastLocatorJSON |
+
+Planned: `Highlight`, `Bookmark`, `ReadingSessionEntry` (rating and private comment), `BookDataSnapshot`, `Shelf`, `Tag`. See `docs/Roadmap.md`.
+
+## Book data sources
+
+| Source | Access | Gives |
+|---|---|---|
+| Fable | Public book page `fable.co/book/<isbn13>`, no login. Score and ISBN from the JSON-LD block, spice, tags and content warnings from the page text | score, ratings count, spice label, tags, content warnings with counts |
+| Hardcover | GraphQL API, token from the person's account entered in Settings (Keychain) | score, ratings count, tags |
+| Open Library | Free, no key | metadata, subjects |
+| Goodreads | No API (keys closed since 2020), not used yet | none |
+
+Fable's page layout uses hashed CSS class names, so extraction anchors on visible text and is covered by saved page fixtures in the tests.
+
+## Services
+
+| Service | Purpose |
+|---|---|
+| `EPUBImporter` | Hash, duplicate check, copy, metadata and cover through `EPUBMetadataReader`, accent color through `DominantColor`, then insert and save. Heavy work runs off the main actor |
+| `ImportSession` | `@Observable`, runs many imports and words the result for the alert |
+| `LibraryStorage` | Application Support/Folio/Books and /Covers. Tests pass their own root |
+| `BookShelf.make` | Pure builder for the library shelves |
+| `BookActions` | `setStatus` (finished sets progress to 1, unread resets position and progress) and `delete` (removes the EPUB, the cover and the row, never the original file) |
+| `PublicationLoader.open` | Readium opener shared by the import and the reader |
+| `ProgressSaver` | Debounced save of the locator JSON, progress and status while reading |
+| `ReadingProgress.status` | Unread becomes reading once progress moves, finished stays finished |
+| `ISBN.normalized` | ISBN-13 from a URN, a bare ISBN-13 or an ISBN-10 |
+
+## Files on disk
+
+Books are stored as `<uuid>.epub` and covers as `<uuid>.jpg`, named by the book's `fileName` and `coverFileName`. The EPUB document type is declared in `Folio/Info.plist` so Files and the share sheet offer Folio, and `onOpenURL` imports what is opened.

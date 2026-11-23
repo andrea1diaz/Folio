@@ -1,0 +1,35 @@
+#!/bin/sh
+# Flags performance rules from CLAUDE.md in Swift lines added between two commits.
+# Only added lines are checked, so existing reviewed code never blocks a push.
+# Usage: check-conventions <base> <head>
+
+base=$1
+head=$2
+
+git diff -U0 "$base" "$head" -- '*.swift' | awk '
+    function flag(rule) {
+        printf "  %s:%d  %s\n      %s\n", file, line, rule, text
+        found = 1
+    }
+    /^\+\+\+ / { file = substr($0, 7); next }
+    /^@@/ {
+        split($3, range, ",")
+        line = substr(range[1], 2) - 1
+        next
+    }
+    /^\+/ {
+        line++
+        text = substr($0, 2)
+        if (text ~ /^[ \t]*\/\//) next
+        if (text ~ /\.regularMaterial/) flag("no .regularMaterial in views, use a flat surface color")
+        if (file ~ /^Folio\/Views\// && text ~ /UIImage\(data:/) flag("no UIImage(data:) in views, use ImageDownsampler")
+        if (text ~ /ForEach\(.*UUID\(\)/) flag("ForEach ids must be stable, never UUID()")
+        if (file ~ /Row\.swift$/ && text ~ /GeometryReader/) flag("no GeometryReader in list rows, use Canvas")
+        if (text ~ /try\? *[A-Za-z_.]*\.save\(\)/) flag("use saveOrLog() so a failed save is logged, not dropped")
+        if (file ~ /^Folio\/Views\//) {
+            if (text ~ /(RoundedRectangle\(cornerRadius|cardBackground\(radius): [0-9]/) flag("use a CornerRadius token, not a number")
+            if (text ~ /\.font\(\.system\(size:/) flag("use a text style (.body, .caption...) so Dynamic Type scales it")
+        }
+    }
+    END { exit found }
+'

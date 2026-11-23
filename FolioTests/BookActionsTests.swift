@@ -1,0 +1,72 @@
+import Foundation
+import SwiftData
+import Testing
+
+@testable import Folio
+
+@MainActor
+struct BookActionsTests {
+    private let container: ModelContainer
+    private let storage = LibraryStorage(root: FileManager.default.temporaryDirectory.appendingPathComponent("BookActionsTests-\(UUID().uuidString)"))
+
+    init() throws {
+        container = try AppModelContainer.make(inMemory: true)
+    }
+
+    @Test func finishingABookMarksItFullyRead() {
+        let context = container.mainContext
+        let book = Book(title: "A")
+        book.progress = 0.4
+        context.insert(book)
+
+        BookActions.setStatus(.finished, for: book, context: context)
+
+        #expect(book.status == .finished)
+        #expect(book.progress == 1)
+    }
+
+    @Test func markingUnreadStartsTheBookOver() {
+        let context = container.mainContext
+        let book = Book(title: "A")
+        book.status = .reading
+        book.progress = 0.4
+        book.lastLocatorJSON = "{}"
+        context.insert(book)
+
+        BookActions.setStatus(.unread, for: book, context: context)
+
+        #expect(book.status == .unread)
+        #expect(book.progress == 0)
+        #expect(book.lastLocatorJSON.isEmpty)
+    }
+
+    @Test func deletingABookRemovesItsRowAndFiles() throws {
+        let context = container.mainContext
+        defer { try? FileManager.default.removeItem(at: storage.root) }
+        try storage.prepare()
+        let book = Book(title: "A")
+        book.fileName = "a.epub"
+        book.coverFileName = "a.jpg"
+        try Data([1]).write(to: storage.bookURL(fileName: "a.epub"))
+        try Data([2]).write(to: #require(storage.coverURL(fileName: "a.jpg")))
+        context.insert(book)
+        context.saveOrLog()
+
+        BookActions.delete(book, storage: storage, context: context)
+
+        #expect(try context.fetch(FetchDescriptor<Book>()).isEmpty)
+        #expect(!FileManager.default.fileExists(atPath: storage.bookURL(fileName: "a.epub").path))
+        #expect(try !FileManager.default.fileExists(atPath: #require(storage.coverURL(fileName: "a.jpg")).path))
+    }
+
+    @Test func onlyEpubFilesAreImportedFromADrop() throws {
+        let urls = try [
+            #require(URL(string: "file:///tmp/Book.EPUB")), #require(URL(string: "file:///tmp/notes.txt")),
+            #require(URL(string: "https://example.com/other.epub")),
+        ]
+
+        let epubs = ImportSession.epubFiles(in: urls)
+
+        #expect(epubs.map(\.lastPathComponent) == ["Book.EPUB"])
+    }
+}

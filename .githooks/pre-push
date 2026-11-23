@@ -1,0 +1,75 @@
+#!/bin/sh
+# Checks formatting, project conventions and unit tests on each commit being pushed, in a
+# checkout of that commit, so uncommitted edits never pass or block a push.
+# Skip once with: git push --no-verify
+
+cd "$(git rev-parse --show-toplevel)" || exit 1
+hooks=$(cd "$(dirname "$0")" && pwd)
+gitdir=$(cd "$(git rev-parse --git-common-dir)" && pwd)
+zero=0000000000000000000000000000000000000000
+# The same folders every push, so builds after the first one are incremental.
+checkout="$gitdir/pre-push-checkout"
+derived="$gitdir/pre-push-build"
+
+fail() {
+    echo "pre-push: $1, push cancelled (git push --no-verify to skip)."
+    exit 1
+}
+
+check() {
+    sha=$1
+    base=$2
+    echo "pre-push: checking $(git log -1 --format='%h %s' "$sha")"
+
+    if [ -d "$checkout" ]; then
+        git -C "$checkout" checkout --quiet --detach --force "$sha" || fail "couldn't check out $sha"
+        git -C "$checkout" clean --quiet -fdx
+    else
+        git worktree prune
+        git worktree add --quiet --detach "$checkout" "$sha" || fail "couldn't check out $sha"
+    fi
+
+    echo "pre-push: checking formatting..."
+    (cd "$checkout" && xcrun swift-format lint --strict -r -p Folio FolioTests) ||
+        fail "code isn't formatted, run: xcrun swift-format format -i -r -p Folio FolioTests"
+
+    echo "pre-push: checking conventions..."
+    "$hooks/check-conventions" "$base" "$sha" || fail "new code breaks a convention above"
+
+    echo "pre-push: checking docs/Structure.md lists every Swift file..."
+    "$hooks/check-file-list" "$checkout" || fail "update docs/Structure.md for the files above"
+
+    echo "pre-push: running Folio tests..."
+    simulator=$(xcrun simctl list devices available | grep -E '^ +iPad Pro 11-inch \(M5\) \(' | tail -1 | sed -E 's/.*\(([0-9A-F-]+)\).*/\1/')
+    # A simulator left running crashes its PosterBoard over and over (a popup each time), so
+    # one booted here is shut down after the run. One that was already running is left alone.
+    already_booted=$(xcrun simctl list devices booted | grep -c "$simulator")
+    xcrun simctl bootstatus "$simulator" -b > /dev/null
+
+    xcodebuild test \
+        -project "$checkout/Folio.xcodeproj" \
+        -scheme Folio \
+        -destination "id=$simulator" \
+        -derivedDataPath "$derived" \
+        -parallel-testing-enabled NO \
+        -retry-tests-on-failure \
+        -test-iterations 2 \
+        -quiet \
+        CODE_SIGNING_ALLOWED=NO
+    status=$?
+    [ "$already_booted" -eq 0 ] && xcrun simctl shutdown "$simulator" 2> /dev/null
+    [ "$status" -eq 0 ] || fail "tests failed"
+}
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+    [ "$local_sha" = "$zero" ] && continue
+    if [ "$remote_sha" = "$zero" ]; then
+        base=$(git merge-base "$local_sha" origin/main 2>/dev/null) || base=$local_sha
+    else
+        base=$remote_sha
+    fi
+    # Git lists the refs on stdin, so the checks must not read from it.
+    check "$local_sha" "$base" < /dev/null
+done
+
+echo "pre-push: all checks passed."

@@ -1,0 +1,19 @@
+# macOS
+.DS_Store
+
+# Xcode per-user state and build output
+xcuserdata/
+*.xcuserstate
+DerivedData/
+build/
+*.xcresult
+
+# Swift Package Manager
+.swiftpm/
+.build/
+
+# Claude Code local settings (machine-specific permissions)
+.claude/settings.local.json
+
+# Temporary feature plans from /implement, deleted once the feature is built
+docs/plans/
