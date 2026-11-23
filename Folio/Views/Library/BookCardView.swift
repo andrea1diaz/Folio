@@ -10,12 +10,12 @@ struct BookCardView: View {
         Button {
             actions.open(book)
         } label: {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 4) {
                 BookCoverView(
                     title: book.title, coverURL: LibraryStorage.shared.coverURL(fileName: book.coverFileName),
                     accentRGB: book.accentRGB, showsRibbon: book.status == .reading, width: width)
                 Text(book.title).font(.rowTitle).foregroundStyle(Color.ink).lineLimit(2).multilineTextAlignment(.leading)
-                Text(book.authorLine).font(.caption).foregroundStyle(Color.inkSoft).lineLimit(1)
+                Text(book.authorLine).font(.footnote).foregroundStyle(Color.inkSoft).lineLimit(1)
             }
             .frame(width: width, alignment: .leading)
         }

@@ -40,7 +40,17 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 - PublicationLoader.swift: opens a DRM-free EPUB with Readium, and the one error for a file that can't be opened
 - EPUBMetadataReader.swift: reads title, authors, language, ISBN and cover from an opened EPUB
 - ReadingProgress.swift: the status a book takes once you start reading it
-- ProgressSaver.swift: saves the reading position and progress, at most once a second
+- ReaderSettings.swift: text size, page color and layout kept for every book, with their storage keys and defaults
+- PublicationBox.swift: lets a Readium publication cross to a background task, used by contents and search
+- ReaderTheme.swift: the page colors paper, sepia and night
+- PageLayout.swift: one page, or two pages when the screen is wide
+- ReaderPreferences.swift: turns the reader settings into Readium preferences
+- LocatorJSON.swift: reads and writes a position as JSON, logging a failure without the position
+- ContentsEntry.swift: one chapter in the contents, with its depth and a position to jump to
+- TableOfContents.swift: a book's chapters flattened in reading order, each with a locator
+- SearchHit.swift: one match with the text around it and a position to jump to
+- BookSearch.swift: searches the whole book and returns up to 200 matches with their surrounding text
+- ProgressSaver.swift: saves the reading position and progress about a second after the last page turn
 
 ## Folio/Support
 
@@ -70,11 +80,22 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 
 ### Reader
 
-- ReaderView.swift: the full-screen reader with a close button, the title and the percent read, tap the middle to hide them
-- EPUBNavigatorView.swift: Readium's EPUB navigator in SwiftUI, tap the edges to turn pages. One of two files with Readium types besides `Services/Reading`
+- ReaderView.swift: the full-screen reader with a close button, the title, the percent read and the bottom bar, tap the middle to hide them, keyboard shortcuts
+- EPUBNavigatorView.swift: Readium's EPUB navigator in SwiftUI, tap the edges to turn pages, applies the reader settings
+- ReaderController.swift: what the sheets and keys ask of the navigator: turn a page, go to a position
+- ReaderBottomBar.swift: the round buttons for contents, search and settings
+- ReaderSettingsSheet.swift: text size, page color, pages and the Folio appearance
+- ContentsSheet.swift: the chapters list, the current chapter marked
+- SearchSheet.swift: search in the book with results shown in context
+- ChoiceChips.swift: a row of capsule choices, the chosen one with a checkmark
+- StoredReaderSettings.swift: the reader settings as stored, shared by the reader and its settings sheet
+- ReaderCircleButton.swift: the round cream icon button the reader's controls share
+- ReaderRow.swift: the cream rounded row style of the contents and search lists
+- SheetHeader.swift: the title and round close button the reader sheets start with, and their shared cream sheet style
 
 ### Shared
 
+- Ribbon.swift: the gold bookmark ribbon shape
 - BookCoverView.swift: a book drawn as a small 3D book with spine, page edge and bookmark ribbon
 - StatusPill.swift: a reading status as an icon plus words
 - ReadingStatus+Style.swift: label, symbol and color of each reading status

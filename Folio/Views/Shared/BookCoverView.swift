@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// A book drawn as a little 3D book: the cover on the front, a spine and page edge in the
-/// book's accent color, and a gold ribbon while it is bookmarked or being read.
+/// A book drawn like a little hardback: a rounded colored spine, the cover, the pages below it and
+/// a gold ribbon while it is bookmarked or being read.
 struct BookCoverView: View {
     let title: String
     let coverURL: URL?
@@ -10,11 +10,35 @@ struct BookCoverView: View {
     let width: CGFloat
 
     private let accent: Color
-    private let spine: CGFloat
-    private let pages: CGFloat
-    private let coverHeight: CGFloat
+    private let metrics: Metrics
 
     @State private var image: UIImage?
+
+    /// Proportions of the book, all relative to its width: a rounded spine on the left, the cover,
+    /// then a lip, the pages and a bottom band, with the right side cut open.
+    private struct Metrics {
+        let spine: CGFloat
+        let corner: CGFloat
+        let top: CGFloat
+        let coverHeight: CGFloat
+        let lip: CGFloat
+        let pages: CGFloat
+        let bottom: CGFloat
+        let ribbonHang: CGFloat
+
+        init(width: CGFloat) {
+            spine = width * 0.085
+            corner = width * 0.12
+            top = width * 0.012
+            coverHeight = width * 1.45
+            lip = width * 0.08
+            pages = width * 0.13
+            bottom = width * 0.045
+            ribbonHang = width * 0.085
+        }
+
+        var height: CGFloat { top + coverHeight + lip + pages + bottom }
+    }
 
     init(title: String, coverURL: URL?, accentRGB: Int?, showsRibbon: Bool, width: CGFloat) {
         self.title = title
@@ -22,36 +46,63 @@ struct BookCoverView: View {
         self.showsRibbon = showsRibbon
         self.width = width
         accent = accentRGB.map { Color(uiColor: UIColor(hex: UInt32($0))) } ?? .inkSoft
-        spine = width * 0.06
-        pages = width * 0.1
-        coverHeight = width * 1.45
+        metrics = Metrics(width: width)
         _image = State(initialValue: coverURL.flatMap { CoverImageCache.cached(at: $0, maxPixel: Int(width * 3)) })
     }
 
     var body: some View {
-        ZStack(alignment: .bottomTrailing) {
-            RoundedRectangle(cornerRadius: CornerRadius.inner).fill(accent)
-            VStack(spacing: 0) {
+        ZStack(alignment: .topLeading) {
+            UnevenRoundedRectangle(topLeadingRadius: metrics.corner, bottomLeadingRadius: metrics.corner)
+                .fill(accent)
+            VStack(alignment: .leading, spacing: 0) {
                 cover
-                    .frame(height: coverHeight)
-                    .clipShape(UnevenRoundedRectangle(topLeadingRadius: CornerRadius.small, topTrailingRadius: CornerRadius.small))
-                Capsule().fill(Color.fieldCream).frame(height: pages * 0.45).padding(.horizontal, spine).frame(height: pages)
+                    .frame(width: width - metrics.spine, height: metrics.coverHeight)
+                    .clipShape(UnevenRoundedRectangle(topLeadingRadius: CornerRadius.small))
+                    .padding(.leading, metrics.spine)
+                    .padding(.top, metrics.top)
+                pagesEdge
+                    .frame(height: metrics.pages)
+                    .padding(.leading, metrics.spine * 0.55)
+                    .padding(.top, metrics.lip)
             }
-            .padding(.leading, spine)
+        }
+        .frame(width: width, height: metrics.height, alignment: .topLeading)
+        .overlay(alignment: .bottomTrailing) {
             if showsRibbon {
                 Ribbon()
                     .fill(Color.bookmarkGold)
-                    .frame(width: width * 0.14, height: width * 0.2)
-                    .padding(.trailing, width * 0.1)
-                    .offset(y: width * 0.03)
+                    .frame(width: width * 0.17, height: width * 0.32)
+                    .padding(.trailing, width * 0.11)
+                    .offset(y: metrics.ribbonHang)
                     .accessibilityHidden(true)
             }
         }
-        .frame(width: width, height: coverHeight + pages)
+        .padding(.bottom, metrics.ribbonHang)
         .task(id: coverURL) {
-            guard let coverURL, image == nil else { return }
-            image = await CoverImageCache.image(at: coverURL, maxPixel: Int(width * 3))
+            guard let coverURL else {
+                image = nil
+                return
+            }
+            let maxPixel = Int(width * 3)
+            if let cached = CoverImageCache.cached(at: coverURL, maxPixel: maxPixel) {
+                image = cached
+            } else {
+                image = await CoverImageCache.image(at: coverURL, maxPixel: maxPixel)
+            }
         }
+    }
+
+    /// The pages seen from below, with two faint page lines.
+    private var pagesEdge: some View {
+        UnevenRoundedRectangle(topLeadingRadius: metrics.pages / 2, bottomLeadingRadius: metrics.pages / 2)
+            .fill(Color.fieldCream)
+            .overlay {
+                VStack(spacing: metrics.pages * 0.14) {
+                    Capsule().fill(Color.ink.opacity(0.1)).frame(height: 1)
+                    Capsule().fill(Color.ink.opacity(0.1)).frame(height: 1)
+                }
+                .padding(.horizontal, metrics.pages * 0.7)
+            }
     }
 
     @ViewBuilder private var cover: some View {
@@ -59,7 +110,7 @@ struct BookCoverView: View {
             Image(uiImage: image).resizable().scaledToFill()
         } else {
             ZStack {
-                accent.opacity(0.35)
+                accent.mix(with: Color.fieldCream, by: 0.75)
                 Text(title)
                     .font(.rowTitle)
                     .foregroundStyle(Color.ink)
@@ -67,20 +118,6 @@ struct BookCoverView: View {
                     .padding(8)
             }
         }
-    }
-}
-
-/// A bookmark ribbon with a notched bottom.
-private nonisolated struct Ribbon: Shape {
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        path.move(to: CGPoint(x: rect.minX, y: rect.minY))
-        path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
-        path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
-        path.addLine(to: CGPoint(x: rect.midX, y: rect.maxY - rect.height * 0.28))
-        path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
-        path.closeSubpath()
-        return path
     }
 }
 
