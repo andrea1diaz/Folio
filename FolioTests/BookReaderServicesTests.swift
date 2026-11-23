@@ -85,4 +85,16 @@ struct BookReaderServicesTests {
         #expect(!ReaderController.isForward(toRight: true, isRightToLeft: true))
         #expect(ReaderController.isForward(toRight: false, isRightToLeft: true))
     }
+
+    @Test func aChapterTitleIsFoundByItsFile() {
+        let entries = [
+            ContentsEntry(id: 0, title: "One", depth: 0, href: "ch1.xhtml", locatorJSON: ""),
+            ContentsEntry(id: 1, title: "One, part two", depth: 1, href: "ch1.xhtml", locatorJSON: ""),
+            ContentsEntry(id: 2, title: "Two", depth: 0, href: "ch2.xhtml", locatorJSON: ""),
+        ]
+
+        #expect(TableOfContents.title(forHref: "ch1.xhtml", in: entries) == "One")
+        #expect(TableOfContents.title(forHref: "ch2.xhtml", in: entries) == "Two")
+        #expect(TableOfContents.title(forHref: "nope.xhtml", in: entries) == nil)
+    }
 }

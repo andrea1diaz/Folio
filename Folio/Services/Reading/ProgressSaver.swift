@@ -31,7 +31,11 @@ final class ProgressSaver {
         self.latest = nil
         book.lastLocatorJSON = latest.locatorJSON
         book.progress = latest.progress
-        book.status = ReadingProgress.status(current: book.status, progress: latest.progress)
+        let previous = book.status
+        book.status = ReadingProgress.status(current: previous, progress: latest.progress)
+        if previous != .reading && book.status == .reading {
+            ReadingLog.startIfNeeded(for: book, context: context)
+        }
         context.saveOrLog()
     }
 }

@@ -29,4 +29,20 @@ struct ReaderPreferencesTests {
         #expect(abs(ReaderSettings.clamped(1.04) - 1.0) < 0.0001)
         #expect(ReaderPreferences.make(from: ReaderSettings(fontSize: 1.5)).fontSize == 1.5)
     }
+
+    @Test func aForwardTurnThatCannotMoveNearTheEndMeansTheBookEnded() {
+        #expect(ReaderController.isEnd(moved: false, forward: true, progress: 0.99))
+        #expect(!ReaderController.isEnd(moved: true, forward: true, progress: 0.99))
+        #expect(!ReaderController.isEnd(moved: false, forward: true, progress: 0.4))
+        #expect(!ReaderController.isEnd(moved: false, forward: false, progress: 0.99))
+    }
+
+    @Test func ratingsAreWrittenOutInWords() {
+        #expect(StarRating.description(for: 0) == "Not rated")
+        #expect(StarRating.description(for: 3) == "3 of 5 stars")
+        #expect(StarRating.description(for: 3.5) == "3.5 of 5 stars")
+        #expect(StarRating.symbol(star: 4, rating: 3.5) == "star.leadinghalf.filled")
+        #expect(StarRating.symbol(star: 3, rating: 3.5) == "star.fill")
+        #expect(StarRating.symbol(star: 5, rating: 3.5) == "star")
+    }
 }

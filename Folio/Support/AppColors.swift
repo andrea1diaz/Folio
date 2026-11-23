@@ -65,6 +65,18 @@ extension Color {
     /// The bookmark ribbon on a cover, decorative.
     static let bookmarkGold = Color(light: 0xF2B04C, dark: 0xF2B04C)
 
+    /// The two ends of the stats hero card, the one gradient in the app. Text on it is `ink`.
+    static let heroStart = Color(light: 0xF6D5C4, dark: 0x4A3029)
+    static let heroEnd = Color(light: 0xF3DFA6, dark: 0x4A3E22)
+
+    // MARK: - Highlight colors, the same in light and dark because they tint the page itself
+    static let highlightViolet = Color(light: 0x9C79D6, dark: 0x9C79D6)
+    static let highlightBlue = Color(light: 0x5F8CDB, dark: 0x5F8CDB)
+    static let highlightGreen = Color(light: 0x928E4E, dark: 0x928E4E)
+    static let highlightPink = Color(light: 0xDC8CC1, dark: 0xDC8CC1)
+    /// A mark on a highlight color, dark in both appearances because the colors are light in both.
+    static let onHighlight = Color(light: 0x2B211C, dark: 0x2B211C)
+
     // MARK: - Reading status accents (icons), the text beside them is `ink`
     static let statusReading = Color(light: 0x7A66B8, dark: 0xA896E0, boost: .icon)
     static let statusFinished = Color(light: 0x4F8A5E, dark: 0x7CBF8C, boost: .icon)

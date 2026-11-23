@@ -4,7 +4,7 @@ import SwiftData
 /// The one store the app shares, opened at the latest version of `FolioMigrationPlan`. Opening it
 /// with fewer models would let SwiftData try to migrate it to that smaller schema.
 enum AppModelContainer {
-    static let schema = Schema(versionedSchema: SchemaV1.self)
+    static let schema = Schema(versionedSchema: SchemaV4.self)
 
     static let shared: ModelContainer = {
         do {

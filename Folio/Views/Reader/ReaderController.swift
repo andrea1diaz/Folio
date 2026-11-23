@@ -5,9 +5,16 @@ import ReadiumShared
 /// What the reader's sheets and keys ask of the navigator. The navigator is held weakly, so closing the reader releases it.
 @Observable
 final class ReaderController {
-    @ObservationIgnored weak var navigator: EPUBNavigatorViewController?
+    @ObservationIgnored weak var navigator: EPUBNavigatorViewController? {
+        didSet { navigator?.apply(decorations: decorations, in: HighlightDecorations.group) }
+    }
+    @ObservationIgnored private var decorations: [Decoration] = []
+    var currentLocation: ReaderLocation?
+    /// Called when a page turn forward can't move because the book has ended.
+    @ObservationIgnored var onReachedEnd: () -> Void = {}
+
     /// The chapter file being read, for marking it in the contents.
-    var currentHref: String?
+    var currentHref: String? { currentLocation?.href }
 
     /// Turns toward the side of the screen the person pressed, whichever way the book reads.
     func turn(toRight: Bool) {
@@ -18,15 +25,36 @@ final class ReaderController {
         toRight != isRightToLeft
     }
 
+    /// A forward turn that can't move near the end of the book means the last page was reached.
+    static func isEnd(moved: Bool, forward: Bool, progress: Double) -> Bool {
+        forward && !moved && progress > 0.9
+    }
+
     func turn(forward: Bool) {
         guard let navigator else { return }
         Task {
-            if forward {
-                _ = await navigator.goForward(options: NavigatorGoOptions())
-            } else {
-                _ = await navigator.goBackward(options: NavigatorGoOptions())
-            }
+            let moved =
+                if forward {
+                    await navigator.goForward(options: NavigatorGoOptions())
+                } else {
+                    await navigator.goBackward(options: NavigatorGoOptions())
+                }
+            if Self.isEnd(moved: moved, forward: forward, progress: currentLocation?.position ?? 0) { onReachedEnd() }
         }
+    }
+
+    /// Draws the highlights now, or as soon as the navigator exists.
+    func showHighlights(_ highlights: [Highlight]) {
+        decorations = HighlightDecorations.make(from: highlights)
+        navigator?.apply(decorations: decorations, in: HighlightDecorations.group)
+    }
+
+    var currentSelection: SelectionSnapshot? {
+        navigator?.currentSelection.flatMap(SelectionSnapshot.init)
+    }
+
+    func clearSelection() {
+        navigator?.clearSelection()
     }
 
     func go(toLocatorJSON json: String) {

@@ -12,9 +12,13 @@ struct EPUBNavigatorView: UIViewControllerRepresentable {
     let onLocationChange: (String?, Double) -> Void
     let onFailure: () -> Void
     let onTap: () -> Void
+    let onSelection: (SelectionSnapshot) -> Void
+    let onHighlightTapped: (UUID, CGRect?) -> Void
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(controller: controller, settings: settings, onLocationChange: onLocationChange, onTap: onTap)
+        Coordinator(
+            controller: controller, settings: settings, onLocationChange: onLocationChange, onTap: onTap,
+            onSelection: onSelection, onHighlightTapped: onHighlightTapped)
     }
 
     func makeUIViewController(context: Context) -> UIViewController {
@@ -25,6 +29,10 @@ struct EPUBNavigatorView: UIViewControllerRepresentable {
                 config: .init(preferences: ReaderPreferences.make(from: settings)))
             navigator.delegate = context.coordinator
             controller.navigator = navigator
+            navigator.observeDecorationInteractions(inGroup: HighlightDecorations.group) { [weak coordinator = context.coordinator] event in
+                guard let id = UUID(uuidString: event.decoration.id) else { return }
+                coordinator?.onHighlightTapped(id, event.rect)
+            }
             return navigator
         } catch {
             AppLog.files.error("Navigator failed: \(error.localizedDescription, privacy: .public)")
@@ -36,6 +44,8 @@ struct EPUBNavigatorView: UIViewControllerRepresentable {
     func updateUIViewController(_ viewController: UIViewController, context: Context) {
         context.coordinator.onLocationChange = onLocationChange
         context.coordinator.onTap = onTap
+        context.coordinator.onSelection = onSelection
+        context.coordinator.onHighlightTapped = onHighlightTapped
         if context.coordinator.settings != settings {
             context.coordinator.settings = settings
             controller.navigator?.submitPreferences(ReaderPreferences.make(from: settings))
@@ -45,22 +55,31 @@ struct EPUBNavigatorView: UIViewControllerRepresentable {
     final class Coordinator: NSObject, EPUBNavigatorDelegate {
         var onLocationChange: (String?, Double) -> Void
         var onTap: () -> Void
+        var onSelection: (SelectionSnapshot) -> Void
+        var onHighlightTapped: (UUID, CGRect?) -> Void
         var settings: ReaderSettings
         let controller: ReaderController
 
         init(
             controller: ReaderController, settings: ReaderSettings,
-            onLocationChange: @escaping (String?, Double) -> Void, onTap: @escaping () -> Void
+            onLocationChange: @escaping (String?, Double) -> Void, onTap: @escaping () -> Void,
+            onSelection: @escaping (SelectionSnapshot) -> Void, onHighlightTapped: @escaping (UUID, CGRect?) -> Void
         ) {
             self.controller = controller
             self.settings = settings
             self.onLocationChange = onLocationChange
             self.onTap = onTap
+            self.onSelection = onSelection
+            self.onHighlightTapped = onHighlightTapped
         }
 
         func navigator(_ navigator: Navigator, locationDidChange locator: Locator) {
-            controller.currentHref = locator.href.string
-            onLocationChange(LocatorJSON.encode(locator), locator.locations.totalProgression ?? 0)
+            let json = LocatorJSON.encode(locator)
+            let position = locator.locations.totalProgression ?? 0
+            controller.currentLocation = json.map {
+                ReaderLocation(locatorJSON: $0, href: locator.href.string, title: locator.title, position: position)
+            }
+            onLocationChange(json, position)
         }
 
         func navigator(_ navigator: VisualNavigator, didTapAt point: CGPoint) {
@@ -71,6 +90,18 @@ struct EPUBNavigatorView: UIViewControllerRepresentable {
             case 0.75...: controller.turn(toRight: true)
             default: onTap()
             }
+        }
+
+        /// Keeps the text clear of the title bar and the buttons, which sit over the page.
+        func navigatorContentInset(_ navigator: VisualNavigator) -> UIEdgeInsets? {
+            let safe = navigator.view.window?.safeAreaInsets ?? .zero
+            return UIEdgeInsets(top: safe.top + 72, left: 0, bottom: safe.bottom + 88, right: 0)
+        }
+
+        /// The selection gets our own popover, so the system menu stays hidden.
+        func navigator(_ navigator: SelectableNavigator, shouldShowMenuForSelection selection: Selection) -> Bool {
+            if let snapshot = SelectionSnapshot(selection) { onSelection(snapshot) }
+            return false
         }
 
         func navigator(_ navigator: Navigator, presentError error: NavigatorError) {

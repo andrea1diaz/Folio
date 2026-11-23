@@ -1,0 +1,37 @@
+import Foundation
+
+/// What one source knows about a book, as plain values that can leave a background task.
+nonisolated struct FetchedBookData: Equatable, Sendable {
+    var sourceURL = ""
+    /// Out of 5.
+    var score: Double?
+    var ratingsCount: Int?
+    /// The spice label such as "Spicy", empty when the source has none.
+    var spice = ""
+    var spiceDetail = ""
+    var tags: [String] = []
+    var warnings: [ContentWarning] = []
+
+    var isEmpty: Bool {
+        score == nil && spice.isEmpty && tags.isEmpty && warnings.isEmpty
+    }
+}
+
+/// How asking one source went.
+nonisolated enum BookDataOutcome: Equatable, Sendable {
+    case found(FetchedBookData)
+    case notFound
+    /// The source needs a token the person hasn't entered.
+    case needsToken
+    /// A token is saved but the source refused it.
+    case tokenRejected
+    /// The source couldn't be reached or answered something unreadable, nothing is stored.
+    case failed
+}
+
+/// What is known about a book before looking it up.
+nonisolated struct BookQuery: Sendable {
+    var title: String
+    var authors: [String]
+    var isbn: String
+}

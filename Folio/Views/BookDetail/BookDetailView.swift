@@ -7,6 +7,7 @@ struct BookDetailView: View {
 
     @Environment(\.modelContext) private var context
     @State private var isReading = false
+    @State private var finishedBook: FinishedBook?
 
     var body: some View {
         ScrollView {
@@ -42,6 +43,8 @@ struct BookDetailView: View {
                         .frame(height: 48)
                         .background(Color.accentCoral, in: Capsule())
                 }
+                BookReviewSection(book: book)
+                BookDataSection(book: book)
                 if !book.language.isEmpty || !book.isbn.isEmpty {
                     details
                 }
@@ -58,7 +61,8 @@ struct BookDetailView: View {
                 Menu {
                     if book.status != .finished {
                         Button("Mark as finished", systemImage: ReadingStatus.finished.symbol) {
-                            BookActions.setStatus(.finished, for: book, context: context)
+                            finishedBook = BookActions.setStatus(.finished, for: book, context: context)
+                                .map { FinishedBook(session: $0, title: book.title) }
                         }
                     }
                     if book.status != .unread {
@@ -73,6 +77,7 @@ struct BookDetailView: View {
             }
         }
         .fullScreenCover(isPresented: $isReading) { ReaderView(book: book) }
+        .reviewSheet(for: $finishedBook)
     }
 
     private var details: some View {
@@ -97,6 +102,16 @@ struct BookDetailView: View {
 #if DEBUG
     #Preview("Reading") {
         NavigationStack { BookDetailView(book: PreviewData.samples[0]) }
+            .previewEnvironment()
+    }
+
+    #Preview("Finished with a review") {
+        NavigationStack { BookDetailView(book: PreviewData.samples[2]) }
+            .previewEnvironment()
+    }
+
+    #Preview("Finished, not rated") {
+        NavigationStack { BookDetailView(book: PreviewData.samples[4]) }
             .previewEnvironment()
     }
 

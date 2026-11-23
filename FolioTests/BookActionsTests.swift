@@ -69,4 +69,65 @@ struct BookActionsTests {
 
         #expect(epubs.map(\.lastPathComponent) == ["Book.EPUB"])
     }
+
+    @Test func deletingABookRemovesItsAnnotationsAndOnlyThose() throws {
+        let context = container.mainContext
+        let book = Book(title: "A")
+        let other = Book(title: "B")
+        context.insert(book)
+        context.insert(other)
+        context.insert(Highlight(bookID: book.id, locatorJSON: "{}", quote: "Q", chapterTitle: "", color: .blue, position: 0.1))
+        context.insert(Bookmark(bookID: book.id, locatorJSON: "{}", chapterTitle: "", position: 0.1))
+        context.insert(Highlight(bookID: other.id, locatorJSON: "{}", quote: "Keep", chapterTitle: "", color: .blue, position: 0.1))
+        try context.save()
+
+        BookActions.delete(book, storage: storage, context: context)
+
+        let highlights = try context.fetch(FetchDescriptor<Highlight>())
+        #expect(highlights.map(\.quote) == ["Keep"])
+        #expect(try context.fetch(FetchDescriptor<Bookmark>()).isEmpty)
+    }
+
+    @Test func finishingABookClosesItsReadThroughOnce() {
+        let context = container.mainContext
+        let book = Book(title: "A")
+        context.insert(book)
+        ReadingLog.startIfNeeded(for: book, context: context)
+
+        let session = BookActions.setStatus(.finished, for: book, context: context)
+        let again = BookActions.setStatus(.finished, for: book, context: context)
+
+        #expect(session?.finishedAt != nil)
+        #expect(again == nil)
+        #expect(ReadingLog.sessions(for: book.id, context: context).count == 1)
+    }
+
+    @Test func markingUnreadDropsTheOpenReadThroughButKeepsFinishedOnes() {
+        let context = container.mainContext
+        let book = Book(title: "A")
+        context.insert(book)
+        BookActions.setStatus(.finished, for: book, context: context)
+        ReadingLog.startIfNeeded(for: book, context: context)
+
+        BookActions.setStatus(.unread, for: book, context: context)
+
+        let sessions = ReadingLog.sessions(for: book.id, context: context)
+        #expect(sessions.count == 1)
+        #expect(sessions.first?.isOpen == false)
+    }
+
+    @Test func deletingABookRemovesItsReadingLog() throws {
+        let context = container.mainContext
+        let book = Book(title: "A")
+        let other = Book(title: "B")
+        context.insert(book)
+        context.insert(other)
+        ReadingLog.startIfNeeded(for: book, context: context)
+        ReadingLog.startIfNeeded(for: other, context: context)
+        try context.save()
+
+        BookActions.delete(book, storage: storage, context: context)
+
+        #expect(try context.fetch(FetchDescriptor<ReadingSession>()).map(\.bookID) == [other.id])
+    }
 }
