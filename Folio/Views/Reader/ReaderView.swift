@@ -5,6 +5,8 @@ import SwiftUI
 
 struct ReaderView: View {
     let book: Book
+    /// Hands the sitting's time and pages to the screen underneath once the reader closes.
+    var onClose: (SittingRecap) -> Void = { _ in }
 
     private enum Phase {
         case loading
@@ -17,6 +19,10 @@ struct ReaderView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var phase = Phase.loading
     @State private var saver: ProgressSaver?
+    @State private var tracker: ReadingTimeTracker?
+    /// The book's pace when it opened, for the time left in the top bar.
+    @State private var pace = BookPace([])
+    @State private var timeLeft: Int?
     @State private var progress = 0.0
     @State private var controlsAreShown = true
     @State private var controller = ReaderController()
@@ -40,8 +46,10 @@ struct ReaderView: View {
                 EPUBNavigatorView(
                     publication: publication, initialLocatorJSON: book.lastLocatorJSON,
                     settings: storedSettings.value, controller: controller,
-                    onLocationChange: { json, value in
+                    onLocationChange: { json, value, position in
                         progress = value
+                        tracker?.pageChanged(position: position, progress: value)
+                        timeLeft = pace.secondsLeft(at: value)
                         annotations?.dismissPopover()
                         if let json { saver?.record(locatorJSON: json, progress: value) }
                     },
@@ -93,6 +101,8 @@ struct ReaderView: View {
         }
         .task {
             saver = ProgressSaver(book: book, context: context)
+            tracker = ReadingTimeTracker(bookID: book.id, context: context)
+            pace = BookPace(ReadingDayStore.records(for: book.id, context: context))
             controller.onReachedEnd = { finishBook() }
             annotations = ReaderAnnotations(
                 store: AnnotationStore(bookID: book.id, context: context), controller: controller,
@@ -100,16 +110,31 @@ struct ReaderView: View {
             book.lastOpenedAt = .now
             do {
                 phase = .ready(try await PublicationLoader.open(LibraryStorage.shared.bookURL(fileName: book.fileName)))
+                tracker?.start()
             } catch {
                 AppLog.files.error("Open failed: \(error.localizedDescription, privacy: .public)")
                 phase = .failed
             }
         }
-        .onDisappear { saver?.flush() }
+        .onDisappear {
+            suspend()
+            if let tracker { onClose(tracker.sitting) }
+        }
         .onChange(of: scenePhase) {
-            if scenePhase != .active { saver?.flush() }
+            if scenePhase == .active {
+                // Only an open book counts, never the loading or "couldn't open" screen.
+                if case .ready = phase { tracker?.start() }
+            } else {
+                suspend()
+            }
         }
         .statusBarHidden(!controlsAreShown)
+    }
+
+    /// Keeps the position and the time read, for when the reader closes or the app leaves the foreground.
+    private func suspend() {
+        saver?.flush()
+        tracker?.pause()
     }
 
     @ViewBuilder private var annotationsSheet: some View {
@@ -175,13 +200,18 @@ struct ReaderView: View {
                 .foregroundStyle(Color.ink)
                 .lineLimit(1)
                 .frame(maxWidth: .infinity)
-            Text(progress, format: .percent.precision(.fractionLength(0)))
-                .font(.chip)
-                .foregroundStyle(Color.ink)
-                .padding(.horizontal, 12)
-                .frame(height: 48)
-                .background(Color.cardCream, in: Capsule())
-                .accessibilityLabel("\(Int(progress * 100)) percent read")
+            HStack(spacing: 8) {
+                Text(progress, format: .percent.precision(.fractionLength(0))).foregroundStyle(Color.ink)
+                if let timeLeft { Text("\(ReadingDurationText.short(timeLeft)) left").foregroundStyle(Color.inkSoft) }
+            }
+            .font(.chip)
+            .lineLimit(1)
+            .padding(.horizontal, 12)
+            .frame(minHeight: 48)
+            .background(Color.cardCream, in: Capsule())
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(
+                "\(Int(progress * 100)) percent read" + (timeLeft.map { ", about \(ReadingDurationText.spoken($0)) left" } ?? ""))
         }
         .padding(.horizontal, 24)
         .padding(.top, 8)

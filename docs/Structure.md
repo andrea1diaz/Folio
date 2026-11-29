@@ -14,6 +14,7 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 - Highlight.swift: a marked passage with its text, color, private comment and position, linked to a book by id
 - Bookmark.swift: a saved page, linked to a book by id
 - ReadingSession.swift: one read-through of a book with its start and finish dates, star rating and private review, linked to a book by id
+- ReadingDay.swift: the seconds, pages and share of the book read in one book on one day, linked to a book by id
 - BookDataSnapshot.swift: what one source said about a book (score, spice, tags, content warnings) with its source and fetched date, linked to a book by id
 - BookDataSource.swift: Fable, Hardcover and Open Library with their names
 - ContentWarning.swift: a content warning and how many readers flagged it
@@ -27,7 +28,8 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 - SchemaV1.swift: the first store version (books only), frozen
 - SchemaV2.swift: adds highlights and bookmarks, frozen
 - SchemaV3.swift: adds reading sessions, frozen
-- SchemaV4.swift: adds book data snapshots, names the live model classes
+- SchemaV4.swift: adds book data snapshots, frozen
+- SchemaV5.swift: adds reading days, names the live model classes
 - FolioMigrationPlan.swift: every store version and how to move between them
 
 ## Folio/Services
@@ -65,8 +67,19 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 
 ### Services/Stats
 
-- ReadingStats.swift: counts finished reads into books, days, average rating, a rating spread and per month or year buckets, for a year or all time
+- ReadingStats.swift: counts finished reads into books, days, average rating, a rating spread and per month or year buckets, and reading days into time, pages, pace, time per month or year and time per book, for a year or all time
 - StatsLoader.swift: reads the finished read-throughs the stats are counted from
+- ReadingActivity.swift: adds up a sitting's time (a page counts at most 5 minutes) and the pages moved forward, jumps left out, and when the time was read. Pure
+- ReadingTimeTracker.swift: one per open book, feeds `ReadingActivity` and writes today's row every 30 seconds and on pause
+- ReadingDayStore.swift: adds a sitting to the book's row for the day, reads days as plain `DayRecord` values, deletes a book's days
+- DayRecord.swift: one day of reading in one book as plain values
+- BookTime.swift: the time and pace of one book in a period
+- StatsTiles.swift: the words of the stats screen's tiles, built once per period
+- HomeStats.swift: what the library shows of the stats, the week card and the Continue book's time left
+- ReadingStreak.swift: the current and longest run of days with reading
+- BookPace.swift: pages an hour for a book or a period, and the time a book still needs at its pace
+- SittingRecap.swift: one time in the reader's minutes and pages, and the recap's words
+- StatsSummary.swift: the library's week card: time per day this week, the streak, books this year and the goal
 
 ### Services/Annotations
 
@@ -98,7 +111,8 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 - AppRouter.swift: carries the book an intent wants opened to the library
 - ContinueReadingIntent.swift: opens the book you were reading, or the one you name
 - MarkBookFinishedIntent.swift: marks a book finished without opening the app
-- FolioShortcuts.swift: the spoken phrases for both
+- TimeLeftIntent.swift: says how long a book still needs at your pace, without opening the app
+- FolioShortcuts.swift: the spoken phrases for the three intents
 
 ## Folio/Support
 
@@ -110,18 +124,22 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 - AppearanceSetting.swift: light by default, dark or system possible later
 - ImageDownsampler.swift: small thumbnails decoded straight from image data
 - ModelContext+SaveOrLog.swift: `saveOrLog()`, a save that logs its failure
+- Collection+EarliestMax.swift: the first element with the largest value, used for the busiest month and day
+- ReadingDurationText.swift: reading time short on screen ("3 hr, 20 min") and in full for VoiceOver, and the pace in words
+- ReadingGoal.swift: the storage key, range and steps (one to 10, then five) of the yearly books goal
 
 ## Folio/Views
 
 ### Library
 
-- LibraryView.swift: the library screen: the Continue card, shelves, selecting, the alerts and keeping the shelves fresh
+- LibraryView.swift: the library screen: the Continue card, the week card, shelves, selecting, the alerts and keeping the shelves fresh
 - LibraryHeader.swift: the title with its count, the stats and settings buttons, search, the sort and filter menu and import
 - LibraryOptionsMenu.swift: the round menu that sorts, filters by tag and warning, resets and starts selecting
 - LibraryEmptyState.swift: what an empty library, section, search or filter says and does next
 - LibraryShortcuts.swift: hardware keyboard shortcuts for search, import and selecting
 - LibrarySearchField.swift: the search field with a clear button, keeps typing local and reports the text once typing pauses
-- ContinueReadingCard.swift: the book to pick up again, with its progress and a Resume button
+- ContinueReadingCard.swift: the book to pick up again, with its progress, the time left at its pace and a Resume button
+- StatsSummaryCard.swift: the week at a glance under Continue reading (time, seven bars, streak, books this year), opens the stats
 - ShelfSection.swift: one shelf with its title, count and See all, a sideways row or a wrapping grid
 - BookCardView.swift: a cover with its title, author and status line, tap to open or tick, hold for select, details, finished, unread and delete
 - BookStatusLine.swift: progress while reading, "Finished" and the rating when done, "Unread"
@@ -133,7 +151,7 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 
 ### BookDetail
 
-- BookDetailView.swift: one book with its cover, status, progress, a Read button, its review, reading log and book info, language and ISBN
+- BookDetailView.swift: one book with its cover, status, progress, a Read button, its review, reading log and book info, time reading, pace, time left, language and ISBN
 
 ### Review
 
@@ -151,19 +169,21 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 
 ### Stats
 
-- StatsView.swift: the reading stats screen with year chips, the hero card, tiles and charts
-- StatsHeroCard.swift: books finished on the app's one gradient
-- StatTile.swift: one number with its label and context
-- BooksFinishedChart.swift: books per month, or per year for all time
+- StatsView.swift: the reading stats screen with year chips, the hero card and a button to set a goal, the time, pace, pages and streak tiles, the other tiles, charts and time by book
+- StatsHeroCard.swift: books finished on the app's one gradient, with a ring toward the yearly goal
+- StatTile.swift: one number with its label and context, and how VoiceOver says it
+- WeekActivityChart.swift: seven small bars for this week, today named in words, empty days a thin dash
+- BookTimeCard.swift: the five books with the most time in the period with their pace, a row opens the details
+- StatsBucketChart.swift: books finished or hours read per month, or per year for all time, with the busiest one named
 - RatingSpreadChart.swift: how many reads got each half star rating
 
 ### Settings
 
-- SettingsView.swift: the Hardcover token sheet
+- SettingsView.swift: the settings sheet with the yearly reading goal and the Hardcover token
 
 ### Reader
 
-- ReaderView.swift: the full-screen reader with a close button, the title, the percent read and the bottom bar, tap the middle to hide them, keyboard shortcuts
+- ReaderView.swift: the full-screen reader with a close button, the title, the percent read and time left and the bottom bar, hands back the sitting's recap on close, tap the middle to hide them, keyboard shortcuts
 - EPUBNavigatorView.swift: Readium's EPUB navigator in SwiftUI, tap the edges to turn pages, applies the reader settings
 - ReaderController.swift: what the sheets and keys ask of the navigator: turn a page, go to a position
 - ReaderBottomBar.swift: the round buttons for contents, search and settings
@@ -201,6 +221,7 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 - Ribbon.swift: the gold bookmark ribbon shape
 - BookCoverView.swift: a book drawn as a small 3D book with spine, page edge and bookmark ribbon
 - StatusPill.swift: a reading status as an icon plus words
+- RecapToast.swift: "24 min, 8 pages read" for a few seconds after the reader closes, and the `recapToast(_:)` that shows it
 - CardSurface.swift: the padded cream card and the small capsule action the book info and settings cards share
 - FlowLayout.swift: places chips in rows that wrap
 - TagChip.swift: a read-only capsule for a tag or warning
@@ -208,4 +229,4 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 
 ## Folio/Preview
 
-- PreviewData.swift: sample books and `previewEnvironment()` for previews (debug only)
+- PreviewData.swift: sample books, reading days, the week summary and `previewEnvironment()` for previews (debug only)

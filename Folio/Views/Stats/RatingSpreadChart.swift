@@ -17,6 +17,7 @@ struct RatingSpreadChart: View {
             }
             .chartXAxis { AxisMarks(values: Self.labelledSteps) }
             .chartYAxis { AxisMarks(values: .automatic(desiredCount: 4)) }
+            .chartYAxisLabel("Books")
             .frame(height: 160)
         }
         .cardSurface()
@@ -30,13 +31,13 @@ struct RatingSpreadChart: View {
 
 #if DEBUG
     #Preview("Ratings chart") {
-        RatingSpreadChart(spread: [0, 0, 1, 1, 2, 3, 4, 6, 3, 5])
+        RatingSpreadChart(spread: PreviewData.ratingSpread)
             .padding()
             .background(Color.pageCream)
     }
 
     #Preview("Dark, largest text") {
-        RatingSpreadChart(spread: [0, 0, 1, 1, 2, 3, 4, 6, 3, 5])
+        RatingSpreadChart(spread: PreviewData.ratingSpread)
             .padding()
             .background(Color.pageCream)
             .preferredColorScheme(.dark)

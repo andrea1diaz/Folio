@@ -34,9 +34,9 @@ struct ReadingStatsTests {
 
         #expect(stats.booksFinished == 3)
         #expect(stats.buckets.count == 12)
-        #expect(stats.buckets[2] == StatsBucket(value: 3, count: 2))
-        #expect(stats.buckets[11] == StatsBucket(value: 12, count: 1))
-        #expect(stats.buckets[0].count == 0)
+        #expect(stats.buckets[2] == StatsBucket(value: 3, amount: 2))
+        #expect(stats.buckets[11] == StatsBucket(value: 12, amount: 1))
+        #expect(stats.buckets[0].amount == 0)
     }
 
     @Test func daysSkipReadsWhoseStartWasNotSeen() {
@@ -64,13 +64,13 @@ struct ReadingStatsTests {
 
         #expect(stats.booksFinished == 5)
         #expect(stats.buckets.map(\.value) == [2023, 2024, 2025, 2026])
-        #expect(stats.buckets.map(\.count) == [1, 0, 1, 3])
+        #expect(stats.buckets.map(\.amount) == [1, 0, 1, 3])
     }
 
     @Test func theBusiestBucketIsTheEarliestOfTheTop() {
         let stats = ReadingStats.make(records, period: .year(2026), calendar: calendar)
 
-        #expect(stats.busiestBucket == StatsBucket(value: 3, count: 2))
+        #expect(stats.busiestBucket == StatsBucket(value: 3, amount: 2))
         #expect(ReadingStats.make([], period: .year(2026), calendar: calendar).busiestBucket == nil)
     }
 
@@ -97,5 +97,60 @@ struct ReadingStatsTests {
         let loaded = StatsLoader.records(context: context)
 
         #expect(loaded == [ReadRecord(startedAt: date(2026, 1, 1), finishedAt: date(2026, 1, 9), rating: 4)])
+    }
+
+    @Test func timeAndPagesCountOnlyTheirPeriod() {
+        let bookID = UUID()
+        let days = [
+            DayRecord(bookID: bookID, day: date(2026, 2, 1), seconds: 1800, pages: 20, progress: 0.05),
+            DayRecord(bookID: bookID, day: date(2026, 2, 2), seconds: 1800, pages: 25, progress: 0.06),
+            DayRecord(bookID: bookID, day: date(2026, 7, 4), seconds: 600, pages: 5, progress: 0.01),
+            DayRecord(bookID: bookID, day: date(2025, 7, 4), seconds: 3600, pages: 40, progress: 0.1),
+        ]
+
+        let stats = ReadingStats.make(records, days: days, period: .year(2026), calendar: calendar)
+
+        #expect(stats.reading.seconds == 4200)
+        #expect(stats.reading.pages == 50)
+        #expect(stats.readingDays == 3)
+        #expect(stats.books.map(\.bookID) == [bookID])
+        #expect(stats.books.first?.pace.seconds == 4200)
+        #expect(stats.timeBuckets[1] == StatsBucket(value: 2, amount: 3600))
+        #expect(stats.timeBuckets[6] == StatsBucket(value: 7, amount: 600))
+        #expect(ReadingStats.make(records, days: days, period: .all, calendar: calendar).reading.seconds == 7800)
+    }
+
+    @Test func booksAreOrderedByTimeSpent() {
+        let quick = UUID()
+        let slow = UUID()
+        let days = [
+            DayRecord(bookID: quick, day: date(2026, 2, 1), seconds: 600, pages: 10, progress: 0.05),
+            DayRecord(bookID: slow, day: date(2026, 2, 1), seconds: 1800, pages: 10, progress: 0.05),
+            DayRecord(bookID: slow, day: date(2026, 2, 2), seconds: 1800, pages: 10, progress: 0.05),
+        ]
+
+        let stats = ReadingStats.make([], days: days, period: .year(2026), calendar: calendar)
+
+        #expect(stats.books.map(\.bookID) == [slow, quick])
+        #expect(stats.books.first?.pace.pages == 20)
+    }
+
+    @Test func theBusiestTimeIsTheEarliestOfTheTop() {
+        let days = [
+            DayRecord(bookID: UUID(), day: date(2026, 3, 1), seconds: 600, pages: 1, progress: 0),
+            DayRecord(bookID: UUID(), day: date(2026, 5, 1), seconds: 600, pages: 1, progress: 0),
+            DayRecord(bookID: UUID(), day: date(2026, 1, 1), seconds: 60, pages: 1, progress: 0),
+        ]
+
+        let stats = ReadingStats.make([], days: days, period: .year(2026), calendar: calendar)
+
+        #expect(stats.busiestTimeBucket == StatsBucket(value: 3, amount: 600))
+        #expect(ReadingStats.make([], period: .year(2026), calendar: calendar).busiestTimeBucket == nil)
+    }
+
+    @Test func aYearWithOnlyReadingTimeIsListed() {
+        let days = [DayRecord(bookID: UUID(), day: date(2027, 1, 2), seconds: 60, pages: 1, progress: 0)]
+
+        #expect(ReadingStats.years(in: records, days: days, calendar: calendar) == [2027, 2026, 2025])
     }
 }

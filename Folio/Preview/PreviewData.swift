@@ -20,6 +20,7 @@
                         bookID: UUID(), startedAt: date(daysAgo: daysAgo + length), finishedAt: date(daysAgo: daysAgo), stars: stars)
                     container.mainContext.insert(session)
                 }
+                for day in readingDays(bookIDs: [books[0].id, books[1].id]) { container.mainContext.insert(day) }
                 for snapshot in [fableSnapshot, openLibrarySnapshot] {
                     snapshot.bookID = books[2].id
                     container.mainContext.insert(snapshot)
@@ -72,6 +73,57 @@
                 return true
             }
             func remove() { value = nil }
+        }
+
+        /// About three weeks of reading time shared by the books being read, a few days skipped, today included.
+        static func readingDays(bookIDs: [UUID]) -> [ReadingDay] {
+            let minutes = [32, 45, 0, 20, 58, 41, 15, 0, 0, 37, 50, 26, 44, 0, 19, 62, 35, 28, 0, 47, 33, 21]
+            return minutes.enumerated().compactMap { offset, minutes in
+                guard minutes > 0 else { return nil }
+                let row = ReadingDay(bookID: bookIDs[offset % bookIDs.count], day: Calendar.current.startOfDay(for: date(daysAgo: offset)))
+                row.seconds = minutes * 60
+                row.pages = minutes * 2 / 3
+                row.progress = Double(row.pages) / 400
+                return row
+            }
+        }
+
+        /// The library's week card for the sample reading days, with a goal of 20 books.
+        static var summary: StatsSummary {
+            let days = readingDays(bookIDs: [UUID(), UUID()]).map(record)
+            return StatsSummary.make(days: days, finishedAt: [date(daysAgo: 3), date(daysAgo: 40), date(daysAgo: 75)], goal: 20)
+        }
+
+        /// The week card before anything was read.
+        static var emptySummary: StatsSummary {
+            StatsSummary.make(days: [], finishedAt: [], goal: 0)
+        }
+
+        /// Books finished in each month of a year.
+        static let monthlyBooks = (1...12).map { StatsBucket(value: $0, amount: [0, 1, 2, 0, 1, 3, 0, 0, 1, 2, 0, 1][$0 - 1]) }
+
+        /// How many reads got each half star rating.
+        static let ratingSpread = [0, 0, 1, 1, 2, 3, 4, 6, 3, 5]
+
+        /// Seconds read in each month of a year.
+        static let monthlyTime = (1...12).map { StatsBucket(value: $0, amount: [0, 3, 8, 2, 0, 12, 5, 0, 4, 9, 6, 1][$0 - 1] * 3600) }
+
+        /// Seconds read in each of two years.
+        static let yearlyTime = [StatsBucket(value: 2025, amount: 40 * 3600), StatsBucket(value: 2026, amount: 95 * 3600)]
+
+        static let recap = SittingRecap(seconds: 24 * 60, pages: 8)
+
+        /// Two books with their time, one fast enough to have a pace.
+        static var bookTimeRows: [BookTimeCard.Row] {
+            let days = readingDays(bookIDs: [UUID(), UUID()])
+            return [
+                BookTimeCard.Row(book: samples[0], pace: BookPace(days.prefix(8).map(record))),
+                BookTimeCard.Row(book: samples[1], pace: BookPace([record(days[0])])),
+            ]
+        }
+
+        private static func record(_ day: ReadingDay) -> DayRecord {
+            DayRecord(bookID: day.bookID, day: day.day, seconds: day.seconds, pages: day.pages, progress: day.progress)
         }
 
         static var openSession: ReadingSession {

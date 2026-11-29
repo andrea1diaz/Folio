@@ -14,13 +14,13 @@ nonisolated enum StatsPeriod: Hashable, Sendable {
     case year(Int)
 }
 
-/// How many books were finished in a month, or in a year when all time is shown.
+/// How many books were finished, or seconds read, in a month, or in a year when all time is shown.
 nonisolated struct StatsBucket: Equatable, Sendable {
     var value: Int
-    var count: Int
+    var amount: Int
 }
 
-/// What the stats screen shows, counted from finished reads.
+/// What the stats screen shows, counted from finished reads and the days spent reading.
 nonisolated struct ReadingStats: Equatable, Sendable {
     static let ratingSteps = 10
 
@@ -34,21 +34,30 @@ nonisolated struct ReadingStats: Equatable, Sendable {
     var buckets: [StatsBucket] = []
     /// How many reads got 0.5, 1, 1.5 ... 5 stars.
     var ratingSpread = [Int](repeating: 0, count: ratingSteps)
+    /// Time and pages read in the period.
+    var reading = BookPace([])
+    /// Days with some reading in the period.
+    var readingDays = 0
+    /// Each book read in the period, the most time first.
+    var books: [BookTime] = []
+    /// Seconds read, bucketed like `buckets`.
+    var timeBuckets: [StatsBucket] = []
 
     var averageDays: Double? { readsWithDays == 0 ? nil : Double(totalDays) / Double(readsWithDays) }
     var averageRating: Double? { ratedCount == 0 ? nil : ratingTotal / Double(ratedCount) }
 
     /// The month (or year) with the most finished books, the earliest on a tie, nil when none was finished.
-    var busiestBucket: StatsBucket? {
-        buckets.filter { $0.count > 0 }.max { $0.count < $1.count }.flatMap { best in buckets.first { $0.count == best.count } }
-    }
+    var busiestBucket: StatsBucket? { buckets.earliestMax(by: \.amount) }
+    /// The month (or year) with the most time read, the earliest on a tie.
+    var busiestTimeBucket: StatsBucket? { timeBuckets.earliestMax(by: \.amount) }
 
-    static func make(_ records: [ReadRecord], period: StatsPeriod, calendar: Calendar = .current) -> ReadingStats {
+    static func make(_ records: [ReadRecord], days: [DayRecord] = [], period: StatsPeriod, calendar: Calendar = .current) -> ReadingStats {
         let counted = records.filter { period.includes($0.finishedAt, calendar: calendar) }
+        let countedDays = days.filter { period.includes($0.day, calendar: calendar) }
         var stats = ReadingStats(booksFinished: counted.count)
         for record in counted {
-            if let days = ReadingLog.days(from: record.startedAt, to: record.finishedAt, calendar: calendar) {
-                stats.totalDays += days
+            if let spanDays = ReadingLog.days(from: record.startedAt, to: record.finishedAt, calendar: calendar) {
+                stats.totalDays += spanDays
                 stats.readsWithDays += 1
             }
             if record.rating > 0 {
@@ -58,25 +67,37 @@ nonisolated struct ReadingStats: Equatable, Sendable {
                 stats.ratingSpread[step - 1] += 1
             }
         }
-        stats.buckets = buckets(for: counted, period: period, calendar: calendar)
+        stats.buckets = buckets(for: counted.map { ($0.finishedAt, 1) }, period: period, calendar: calendar)
+        stats.reading = BookPace(countedDays)
+        stats.readingDays = Set(countedDays.map { calendar.startOfDay(for: $0.day) }).count
+        stats.books = Dictionary(grouping: countedDays, by: \.bookID)
+            .map { BookTime(bookID: $0.key, pace: BookPace($0.value)) }
+            .sorted { $0.pace.seconds > $1.pace.seconds }
+        stats.timeBuckets = buckets(for: countedDays.map { ($0.day, $0.seconds) }, period: period, calendar: calendar)
         return stats
     }
 
-    /// The years that have a finished read, newest first.
-    static func years(in records: [ReadRecord], calendar: Calendar = .current) -> [Int] {
-        Set(records.map { calendar.component(.year, from: $0.finishedAt) }).sorted(by: >)
+    /// The years that have a finished read or time spent reading, newest first.
+    static func years(in records: [ReadRecord], days: [DayRecord] = [], calendar: Calendar = .current) -> [Int] {
+        Set(records.map { calendar.component(.year, from: $0.finishedAt) } + days.map { calendar.component(.year, from: $0.day) })
+            .sorted(by: >)
     }
 
-    private static func buckets(for records: [ReadRecord], period: StatsPeriod, calendar: Calendar) -> [StatsBucket] {
+    /// Adds up each amount into its month for a year, or its year for all time.
+    private static func buckets(for amounts: [(date: Date, amount: Int)], period: StatsPeriod, calendar: Calendar) -> [StatsBucket] {
         switch period {
         case .year:
-            let counts = Dictionary(grouping: records) { calendar.component(.month, from: $0.finishedAt) }.mapValues(\.count)
-            return (1...12).map { StatsBucket(value: $0, count: counts[$0] ?? 0) }
+            let counts = sums(amounts) { calendar.component(.month, from: $0) }
+            return (1...12).map { StatsBucket(value: $0, amount: counts[$0] ?? 0) }
         case .all:
-            let counts = Dictionary(grouping: records) { calendar.component(.year, from: $0.finishedAt) }.mapValues(\.count)
+            let counts = sums(amounts) { calendar.component(.year, from: $0) }
             guard let first = counts.keys.min(), let last = counts.keys.max() else { return [] }
-            return (first...last).map { StatsBucket(value: $0, count: counts[$0] ?? 0) }
+            return (first...last).map { StatsBucket(value: $0, amount: counts[$0] ?? 0) }
         }
+    }
+
+    private static func sums(_ amounts: [(date: Date, amount: Int)], key: (Date) -> Int) -> [Int: Int] {
+        amounts.reduce(into: [:]) { $0[key($1.date), default: 0] += $1.amount }
     }
 }
 

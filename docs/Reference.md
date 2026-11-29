@@ -9,8 +9,9 @@
 | `Bookmark` | A saved page | bookID, locatorJSON, chapterTitle, position, createdAt |
 | `BookDataSnapshot` | One source's data for a book, or that it had none | bookID, source, sourceURL, isFound, score, ratingsCount, spice, spiceDetail, tags, warnings (name and count), fetchedAt |
 | `ReadingSession` | One read-through | bookID, startedAt (nil when unknown), finishedAt (nil while reading), rating (in half stars, 0 means none, 1 to 10), review |
+| `ReadingDay` | Time read in one book on one day | bookID, day (start of day), seconds, pages (Readium positions moved forward), progress (share of the book those pages covered) |
 
-Annotations link to a book by `bookID`, not a relationship, so saving one never changes a `Book`. `BookActions.delete` removes them with the book. Reading sessions and book data snapshots link the same way.
+Annotations link to a book by `bookID`, not a relationship, so saving one never changes a `Book`. `BookActions.delete` removes them with the book. Reading sessions, reading days and book data snapshots link the same way, and are deleted with the book.
 
 Planned: `Shelf`, `Tag`. See `docs/Roadmap.md`.
 
@@ -43,9 +44,14 @@ Fable's page layout uses hashed CSS class names, so extraction anchors on visibl
 | `TableOfContents.entries`, `BookSearch.hits` | Chapters in reading order and in-book search (200 matches at most), both return plain values with a locator JSON to jump to |
 | `AnnotationStore` | `@Observable`, one per open book. Loads highlights and bookmarks once with a predicate, keeps them in reading order, undo of the last five deletes. The reader has no live query for annotations |
 | `MarkdownExport` | Highlights by chapter with quotes, colors and comments, then bookmarks. Built from plain values and written to a temporary file that is removed when the panel closes |
-| `ReadingStats.make` | Pure count of finished reads for a year or all time: books, days (reads with a known start only), average rating (rated only), a ten step rating spread and month or year buckets. `StatsLoader` feeds it plain rows |
+| `ReadingStats.make` | Pure count of finished reads and reading days for a year or all time: books, days (reads with a known start only), average rating (rated only), a ten step rating spread, month or year buckets, time, pages, pace and time per bucket. `StatsLoader` and `ReadingDayStore` feed it plain rows |
+| `ReadingActivity`, `ReadingTimeTracker` | Time counts between page changes while the reader is open and the app is in front, at most 5 minutes per page. A page is a Readium position (about 1,000 characters, the same at any text size), and only forward moves of 1 to 12 positions count, so jumps from the contents or search aren't reading. The clock starts once the book has opened. The tracker writes a `ReadingDay` every 30 s, counting the page being read up to now and booking the time to the day it was read, and when the reader closes or the app leaves the foreground. A page counts at most 5 minutes per sitting |
+| `ReadingDayStore` | Adds a sitting to the book's row for the day (predicate, fetch limit 1), reads rows since a date or for a book as `DayRecord` values, deletes a book's rows |
+| `BookPace` | Pages an hour once 10 pages were read, time left in a book once 20 of its pages were read: the seconds spent over the share of the book covered, times what is left |
+| `SittingRecap` | The minutes and pages one time in the reader wrote, handed to the library or detail screen on close. Sittings under a minute show no recap |
+| `ReadingStreak`, `StatsSummary` | The current run of reading days (alive until today ends) and the longest. The library's week card: time per day of this week (calendar's first weekday), the streak from every day read (the same as the stats screen), books finished this year and the goal from `ReadingGoal`. `HomeStats` loads it for the library |
 | `BookLookup` | Predicate fetches by id, title, the current book (unfinished, opened last) and recent ones, shared by the intents and the library |
-| `ContinueReadingIntent`, `MarkBookFinishedIntent` | Siri and Shortcuts. Continue hands the book to `AppRouter` and opens the app, mark finished goes through `BookActions.setStatus` without opening it and leaves the book unrated |
+| `ContinueReadingIntent`, `MarkBookFinishedIntent`, `TimeLeftIntent` | Siri and Shortcuts. Continue hands the book to `AppRouter` and opens the app, mark finished goes through `BookActions.setStatus` without opening it and leaves the book unrated, time left answers from `BookPace` without opening it, and says so when a named book can't be found |
 | `BookDataFetcher` | Asks Fable, Hardcover and Open Library at once off the main actor, finding an ISBN through Open Library when the book has none. Each source answers found, not found, needs a token, token rejected or failed. A failed ISBN search fails every source rather than storing "no data" |
 | `BookDataStore` | Snapshots by predicate, replaced per source. Not found is stored with its date, failed and needs-token keep what was there |
 | `BookMatcher` | Title match ignoring series, subtitle, case and accents, an exact title preferred over a subtitle edition, author match by surname plus first name or initial |
