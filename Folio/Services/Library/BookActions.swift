@@ -2,7 +2,7 @@ import Foundation
 import OSLog
 import SwiftData
 
-/// What the person can do to a book from the library: change where they are with it, or delete it.
+/// What the person can do to a book from the library: change where they are with it, rename it or delete it.
 enum BookActions {
     /// Finished books are fully read and get their read-through closed, unread books start again from the first page and
     /// drop a read-through still going. Returns the read-through that was just finished.
@@ -25,6 +25,27 @@ enum BookActions {
         }
         context.saveOrLog()
         return finished
+    }
+
+    /// Gives the book a new title. A blank title is ignored, so a book is never left without one.
+    @MainActor
+    static func rename(_ book: Book, to title: String, context: ModelContext) {
+        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, trimmed != book.title else { return }
+        book.title = trimmed
+        context.saveOrLog()
+    }
+
+    /// Changes where each book stands, with no review sheet: the person can rate a finished book from its details.
+    @MainActor
+    static func setStatus(_ status: ReadingStatus, for books: [Book], context: ModelContext) {
+        for book in books { setStatus(status, for: book, context: context) }
+    }
+
+    /// Deletes each book that can be deleted and returns how many couldn't be, which are kept.
+    @MainActor
+    static func delete(_ books: [Book], storage: LibraryStorage = .shared, context: ModelContext) -> Int {
+        books.count { !delete($0, storage: storage, context: context) }
     }
 
     /// Removes the book, its annotations, reading log, book data and files from Folio. The file in the Files app it came from is untouched.

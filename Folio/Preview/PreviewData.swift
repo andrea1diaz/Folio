@@ -140,6 +140,11 @@
                 book(sampleID(4), "The Cruel Prince", "Holly Black", "9780316310277", .finished, 0x5E3E7A, daysAgo: 30),
                 book(sampleID(5), "Once Upon a Broken Heart", "Stephanie Garber", "9781250268396", .unread, 0x3E6F7A, daysAgo: 6),
             ]
+            books[0].progress = 0.42
+            books[0].lastOpenedAt = date(daysAgo: 0)
+            books[1].progress = 0.17
+            books[1].lastOpenedAt = date(daysAgo: 3)
+            for finished in [books[2], books[4]] { finished.progress = 1 }
             return books
         }
 
@@ -160,11 +165,28 @@
         }
     }
 
+    extension LibraryFacts {
+        /// Ratings, tags and warnings for the sample books, so the filter menu and the cards have something to show.
+        static var preview: LibraryFacts {
+            var facts = LibraryFacts()
+            let ids = PreviewData.samples.map(\.id)
+            facts.ratings = [ids[2]: 4.5]
+            facts.traits = [
+                ids[0]: LibraryFacts.Traits(tags: ["fantasy", "romance"], warnings: ["violence"]),
+                ids[2]: LibraryFacts.Traits(tags: ["fantasy"], warnings: ["death", "violence"]),
+            ]
+            facts.tagOptions = ["fantasy", "romance"]
+            facts.warningOptions = ["violence", "death"]
+            return facts
+        }
+    }
+
     extension View {
         /// What the app injects at its root, so a screen previews as it runs. Wrap the screen in this as the outermost modifier.
         func previewEnvironment(empty: Bool = false) -> some View {
             modelContainer(PreviewData.container(empty: empty))
                 .environment(ImportSession())
+                .environment(LibrarySelection())
         }
     }
 #endif

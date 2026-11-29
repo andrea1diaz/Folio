@@ -19,6 +19,8 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 - ContentWarning.swift: a content warning and how many readers flagged it
 - HighlightColor.swift: the four highlight colors, each with a name
 - LibrarySection.swift: the sections the rail switches between (library, reading, finished, unread)
+- LibrarySort.swift: the ways the library can be ordered, with their titles and symbols
+- LibraryFilter.swift: the tags and content warnings the library is narrowed by, and whether a book passes
 
 ### Models/Schema
 
@@ -41,9 +43,11 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 
 ### Services/Library
 
-- BookShelf.swift: builds the shelves (rows or a grid) for a section and a search
+- BookShelf.swift: builds the shelves (rows or a grid) for a section, a search, a sort and a filter, with counts and a book to leave out of the reading row
+- LibraryFacts.swift: loads the rating of each book's latest read-through and its tags and warnings from the book data, in two predicate fetches
+- LibrarySelection.swift: the books ticked while the library is selecting
 - BookLookup.swift: finds a book by id or title, the one to continue and recent ones, for Siri, Shortcuts and the router
-- BookActions.swift: marks a book finished or unread, and deletes a book with its files, annotations, reading log and book data
+- BookActions.swift: renames a book, marks one or several books finished or unread, and deletes one or several with their files, annotations, reading log and book data
 - ReadingLog.swift: starts, finishes and rates a book's read-throughs, and counts the days a read took
 
 ### Services/BookData
@@ -111,11 +115,20 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 
 ### Library
 
-- LibraryView.swift: the library screen with header, search, import button and shelves
-- LibrarySearchField.swift: the search field, keeps typing local and reports the text once typing pauses
-- ShelfSection.swift: one shelf, a sideways row or a wrapping grid
-- BookCardView.swift: a cover with its title and author, tap to open, hold for details, finished, unread and delete
+- LibraryView.swift: the library screen: the Continue card, shelves, selecting, the alerts and keeping the shelves fresh
+- LibraryHeader.swift: the title with its count, the stats and settings buttons, search, the sort and filter menu and import
+- LibraryOptionsMenu.swift: the round menu that sorts, filters by tag and warning, resets and starts selecting
+- LibraryEmptyState.swift: what an empty library, section, search or filter says and does next
+- LibraryShortcuts.swift: hardware keyboard shortcuts for search, import and selecting
+- LibrarySearchField.swift: the search field with a clear button, keeps typing local and reports the text once typing pauses
+- ContinueReadingCard.swift: the book to pick up again, with its progress and a Resume button
+- ShelfSection.swift: one shelf with its title, count and See all, a sideways row or a wrapping grid
+- BookCardView.swift: a cover with its title, author and status line, tap to open or tick, hold for select, details, finished, unread and delete
+- BookStatusLine.swift: progress while reading, "Finished" and the rating when done, "Unread"
 - BookCardActions.swift: what a book card can ask the library to do
+- RenameBookAlert.swift: the alert with a text field that renames a book
+- SelectionBar.swift: the bar with the count and the actions while selecting
+- SelectionMark.swift: the tick on a cover while selecting
 - SectionRail.swift: round icon buttons that switch sections
 
 ### BookDetail

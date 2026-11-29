@@ -15,13 +15,12 @@ struct BookCoverView: View {
     @State private var image: UIImage?
 
     /// Proportions of the book, all relative to its width: a rounded spine on the left, the cover,
-    /// then a lip, the pages and a bottom band, with the right side cut open.
+    /// then the pages and a bottom band, with the right side cut open.
     private struct Metrics {
         let spine: CGFloat
         let corner: CGFloat
         let top: CGFloat
         let coverHeight: CGFloat
-        let lip: CGFloat
         let pages: CGFloat
         let bottom: CGFloat
         let ribbonHang: CGFloat
@@ -31,13 +30,12 @@ struct BookCoverView: View {
             corner = width * 0.12
             top = width * 0.012
             coverHeight = width * 1.45
-            lip = width * 0.08
             pages = width * 0.13
             bottom = width * 0.045
             ribbonHang = width * 0.085
         }
 
-        var height: CGFloat { top + coverHeight + lip + pages + bottom }
+        var height: CGFloat { top + coverHeight + pages + bottom }
     }
 
     init(title: String, coverURL: URL?, accentRGB: Int?, showsRibbon: Bool, width: CGFloat) {
@@ -63,7 +61,6 @@ struct BookCoverView: View {
                 pagesEdge
                     .frame(height: metrics.pages)
                     .padding(.leading, metrics.spine * 0.55)
-                    .padding(.top, metrics.lip)
             }
         }
         .frame(width: width, height: metrics.height, alignment: .topLeading)

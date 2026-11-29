@@ -11,7 +11,7 @@ struct ContentView: View {
         let isRegular = sizeClass == .regular
         NavigationStack {
             // One library view whose rail moves from the side to the bottom, so a resize keeps its search and open book.
-            LibraryView(section: section)
+            LibraryView(section: $section)
                 .safeAreaInset(edge: .leading, spacing: 0) {
                     if isRegular { SectionRail(selection: $section, isVertical: true) }
                 }

@@ -32,8 +32,10 @@ Fable's page layout uses hashed CSS class names, so extraction anchors on visibl
 | `EPUBImporter` | Hash, duplicate check, copy, metadata and cover through `EPUBMetadataReader`, accent color through `DominantColor`, then insert and save. Heavy work runs off the main actor |
 | `ImportSession` | `@Observable`, runs many imports and words the result for the alert |
 | `LibraryStorage` | Application Support/Folio/Books and /Covers. Tests pass their own root |
-| `BookShelf.make` | Pure builder for the library shelves |
-| `BookActions` | `setStatus` (finished sets progress to 1 and closes the reading session, unread resets position and progress and drops an open session, finished reads are kept) and `delete` (removes the EPUB, the cover and the row, never the original file) |
+| `BookShelf.make` | Pure builder for the library shelves. The whole library with no search, sort or filter is three rows (reading by last opened, recently added capped at 12, finished), anything else one grid. A search stays inside the selected section |
+| `LibraryFacts` | Loaded on each refresh with two predicate fetches: the stars of each book's latest finished read-through and the merged tags and warnings of the snapshots that found the book. Feeds the cards, the rating sort and the filter menu |
+| `LibrarySelection` | The books ticked while selecting, read by cards only while active |
+| `BookActions` | `rename` (trims the title, ignores a blank one), `setStatus` (finished sets progress to 1 and closes the reading session, unread resets position and progress and drops an open session, finished reads are kept) and `delete` (removes the EPUB, the cover and the row, never the original file). Both also take several books: the batch status skips the rating prompt and the batch delete returns how many were kept because they couldn't be removed |
 | `ReadingLog` | `startIfNeeded` opens a session when reading begins, `finish` closes it (or records a finished read with no start), `save` keeps a clamped rating and a trimmed review, `latestFinishedOrRecord` finds the read to rate, `days` counts a read's length |
 | `PublicationLoader.open` | Readium opener shared by the import and the reader |
 | `ProgressSaver` | Debounced save of the locator JSON, progress and status while reading |

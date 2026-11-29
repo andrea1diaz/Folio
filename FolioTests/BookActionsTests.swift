@@ -130,4 +130,46 @@ struct BookActionsTests {
 
         #expect(try context.fetch(FetchDescriptor<ReadingSession>()).map(\.bookID) == [other.id])
     }
+
+    @Test func changingStatusForSeveralBooksAppliesToEach() {
+        let context = container.mainContext
+        let books = (0..<3).map { Book(title: "Book \($0)") }
+        books.forEach(context.insert)
+
+        BookActions.setStatus(.finished, for: books, context: context)
+
+        #expect(books.allSatisfy { $0.status == .finished && $0.progress == 1 })
+    }
+
+    @Test func deletingSeveralBooksRemovesAllOfThem() throws {
+        let context = container.mainContext
+        let books = (0..<3).map { Book(title: "Book \($0)") }
+        books.forEach(context.insert)
+        context.saveOrLog()
+
+        let failed = BookActions.delete(books, storage: storage, context: context)
+
+        #expect(failed == 0)
+        #expect(try context.fetch(FetchDescriptor<Book>()).isEmpty)
+    }
+
+    @Test func renamingSavesTheTrimmedTitle() {
+        let context = container.mainContext
+        let book = Book(title: "Old")
+        context.insert(book)
+
+        BookActions.rename(book, to: "  New title \n", context: context)
+
+        #expect(book.title == "New title")
+    }
+
+    @Test func aBlankTitleKeepsTheOldOne() {
+        let context = container.mainContext
+        let book = Book(title: "Old")
+        context.insert(book)
+
+        BookActions.rename(book, to: "   ", context: context)
+
+        #expect(book.title == "Old")
+    }
 }

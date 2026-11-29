@@ -3,7 +3,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct LibraryView: View {
-    let section: LibrarySection
+    @Binding var section: LibrarySection
 
     @Environment(\.modelContext) private var context
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -11,33 +11,156 @@ struct LibraryView: View {
     @Query(sort: \Book.addedAt, order: .reverse) private var books: [Book]
     @State private var searchText = ""
     @State private var shelves: [BookShelf] = []
+    @State private var sort = LibrarySort.recommended
+    @State private var filter = LibraryFilter()
+    @State private var countLine = ""
+    @State private var booksWithoutData = 0
+    /// The books on screen, which "Select all" ticks.
+    @State private var shownBookIDs: [UUID] = []
+    @State private var facts = LibraryFacts.empty
+    @State private var continueBook: Book?
     @State private var isPickingFiles = false
     @State private var openedBook: Book?
     @State private var detailBook: Book?
     @State private var bookToDelete: Book?
+    @State private var bookToRename: Book?
     @State private var finishedBook: FinishedBook?
     @State private var showsSettings = false
     @State private var showsStats = false
+    @State private var notice: Notice?
+    @State private var selection = LibrarySelection()
+    @State private var confirmsUnread = false
+    @State private var confirmsDelete = false
+    @State private var saveTick = 0
+    @FocusState private var isSearchFocused: Bool
     private let router = AppRouter.shared
     @State private var isDropTargeted = false
 
+    private struct Notice {
+        let title: String
+        let message: String
+    }
+
     var body: some View {
+        shelvesView
+            .environment(selection)
+            .fullScreenCover(item: $openedBook) { ReaderView(book: $0) }
+            .reviewSheet(for: $finishedBook)
+            .task { openRoutedBook() }
+            .onChange(of: router.bookToOpen) { openRoutedBook() }
+            .sheet(isPresented: $showsSettings) { SettingsView() }
+            .navigationDestination(item: $detailBook) { BookDetailView(book: $0) }
+            .navigationDestination(isPresented: $showsStats) { StatsView() }
+            .confirmationDialog(
+                "Delete \(bookToDelete?.title ?? "this book")?", isPresented: deleteIsShown, titleVisibility: .visible
+            ) {
+                Button("Delete", role: .destructive) {
+                    if let book = bookToDelete, !BookActions.delete(book, context: context) {
+                        notice = Notice(title: "Couldn't delete", message: "The book was kept. Try again in a moment.")
+                    }
+                    bookToDelete = nil
+                    refresh()
+                }
+            } message: {
+                Text("This removes the book and its file from Folio. The original file is not touched.")
+            }
+            .confirmationDialog(
+                "Mark \(selection.count) books as unread?", isPresented: $confirmsUnread, titleVisibility: .visible
+            ) {
+                Button("Mark unread", role: .destructive, action: markSelectedUnread)
+            } message: {
+                Text("Their progress and place in the book start over.")
+            }
+            .confirmationDialog("Delete \(selection.count) books?", isPresented: $confirmsDelete, titleVisibility: .visible) {
+                Button("Delete", role: .destructive, action: deleteSelected)
+            } message: {
+                Text("This removes the books and their files from Folio. The original files are not touched.")
+            }
+            .renameAlert(for: $bookToRename, onRenamed: refresh)
+            .alert("Import", isPresented: summaryIsShown) {
+                Button("OK") { importSession.summary = nil }
+            } message: {
+                Text(importSession.summary ?? "")
+            }
+            .alert(
+                notice?.title ?? "", isPresented: Binding(get: { notice != nil }, set: { if !$0 { notice = nil } }), presenting: notice
+            ) { _ in
+                Button("OK") {}
+            } message: {
+                Text($0.message)
+            }
+            .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave)) { _ in saveTick += 1 }
+            .task(id: saveTick) {
+                guard saveTick > 0 else { return }
+                try? await Task.sleep(for: .milliseconds(250))
+                if !Task.isCancelled, openedBook == nil { refresh() }
+            }
+            .onAppear(perform: refresh)
+            .onChange(of: books.count) { refresh() }
+            .onChange(of: section) {
+                selection.end()
+                rebuild()
+            }
+            .onChange(of: sort) { rebuild() }
+            .onChange(of: filter) { rebuild() }
+            .onChange(of: openedBook) {
+                if openedBook == nil { refresh() }
+            }
+            .onChange(of: detailBook) {
+                if detailBook == nil { refresh() }
+            }
+            .onChange(of: searchText) { rebuild() }
+    }
+
+    private var shelvesView: some View {
         let coverWidth: CGFloat = sizeClass == .regular ? 170 : 130
-        ScrollView {
+        return ScrollView {
             VStack(alignment: .leading, spacing: 28) {
-                header
-                if books.isEmpty {
-                    emptyLibrary
-                } else if shelves.isEmpty {
-                    ContentUnavailableView(searchText.isEmpty ? "Nothing here yet" : "No matches", systemImage: "magnifyingglass")
+                LibraryHeader(
+                    title: section.title, subtitle: section == .all ? countLine : "", searchText: $searchText,
+                    isSearchFocused: $isSearchFocused, sort: $sort, filter: $filter, facts: facts, isImporting: importSession.isImporting,
+                    importBooks: { isPickingFiles = true }, showStats: { showsStats = true }, showSettings: { showsSettings = true },
+                    select: { selection.begin() })
+                if filter.isActive, booksWithoutData > 0 {
+                    Text("No book data yet for ^[\(booksWithoutData) book](inflect: true). Tag filters skip them, warning filters keep them.")
+                        .font(.footnote).foregroundStyle(Color.inkSoft)
+                }
+                if let continueBook {
+                    ContinueReadingCard(book: continueBook) { openedBook = $0 }
+                }
+                if shelves.isEmpty {
+                    LibraryEmptyState(
+                        section: section, searchText: searchText, hasBooks: !books.isEmpty, hasFilters: filter.isActive,
+                        importBooks: { isPickingFiles = true }, clearFilters: { filter = LibraryFilter() })
                 } else {
-                    ForEach(shelves) { ShelfSection(shelf: $0, coverWidth: coverWidth, actions: cardActions) }
+                    ForEach(shelves) { shelf in
+                        ShelfSection(
+                            shelf: shelf, coverWidth: coverWidth, actions: cardActions, ratings: facts.ratings,
+                            showsStatusLabel: section.status == nil || !searchText.isEmpty,
+                            seeAll: shelf.id == "recent" ? { sort = .added } : nil)
+                    }
                 }
             }
             .padding(.horizontal, 24)
             .padding(.vertical, 16)
         }
+        .scrollDismissesKeyboard(.interactively)
         .background(Color.pageCream)
+        .background {
+            LibraryShortcuts(
+                focusSearch: { isSearchFocused = true }, importBooks: { isPickingFiles = true },
+                selectAll: selection.isActive ? { selection.selectAll(shownBookIDs) } : nil,
+                endSelection: selection.isActive ? { selection.end() } : nil)
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if selection.isActive {
+                SelectionBar(
+                    count: selection.count, total: shownBookIDs.count, markFinished: markSelectedFinished,
+                    markUnread: { confirmsUnread = true }, delete: { confirmsDelete = true },
+                    toggleAll: { selection.count == shownBookIDs.count ? selection.clear() : selection.selectAll(shownBookIDs) },
+                    done: { selection.end() })
+            }
+        }
         .fileImporter(isPresented: $isPickingFiles, allowedContentTypes: [.epub], allowsMultipleSelection: true) { result in
             guard case .success(let urls) = result else { return }
             Task { await importSession.importFiles(urls, context: context) }
@@ -52,45 +175,15 @@ struct LibraryView: View {
         }
         .dropDestination(for: URL.self) { urls, _ in
             let epubs = ImportSession.epubFiles(in: urls)
-            guard !epubs.isEmpty else { return false }
+            guard !epubs.isEmpty else {
+                notice = Notice(title: "Nothing to import", message: "Folio can only add EPUB files. None were found in what you dropped.")
+                return false
+            }
             Task { await importSession.importFiles(epubs, context: context) }
             return true
         } isTargeted: {
             isDropTargeted = $0
         }
-        .fullScreenCover(item: $openedBook) { ReaderView(book: $0) }
-        .reviewSheet(for: $finishedBook)
-        .task { openRoutedBook() }
-        .onChange(of: router.bookToOpen) { openRoutedBook() }
-        .sheet(isPresented: $showsSettings) { SettingsView() }
-        .navigationDestination(item: $detailBook) { BookDetailView(book: $0) }
-        .navigationDestination(isPresented: $showsStats) { StatsView() }
-        .confirmationDialog(
-            "Delete \(bookToDelete?.title ?? "this book")?", isPresented: deleteIsShown, titleVisibility: .visible
-        ) {
-            Button("Delete", role: .destructive) {
-                if let book = bookToDelete { BookActions.delete(book, context: context) }
-                bookToDelete = nil
-                rebuild()
-            }
-        } message: {
-            Text("This removes the book and its file from Folio. The original file is not touched.")
-        }
-        .alert("Import", isPresented: summaryIsShown) {
-            Button("OK") { importSession.summary = nil }
-        } message: {
-            Text(importSession.summary ?? "")
-        }
-        .onAppear(perform: rebuild)
-        .onChange(of: books.count) { rebuild() }
-        .onChange(of: section) { rebuild() }
-        .onChange(of: openedBook) {
-            if openedBook == nil { rebuild() }
-        }
-        .onChange(of: detailBook) {
-            if detailBook == nil { rebuild() }
-        }
-        .onChange(of: searchText) { rebuild() }
     }
 
     private var summaryIsShown: Binding<Bool> {
@@ -112,81 +205,79 @@ struct LibraryView: View {
         BookCardActions(
             open: { openedBook = $0 },
             showDetails: { detailBook = $0 },
+            rename: { bookToRename = $0 },
             setStatus: { status, book in
                 let session = BookActions.setStatus(status, for: book, context: context)
                 if status == .finished, let session { finishedBook = FinishedBook(session: session, title: book.title) }
-                rebuild()
+                refresh()
             },
-            delete: { bookToDelete = $0 })
+            delete: { bookToDelete = $0 },
+            toggleSelection: { selection.toggle($0.id) },
+            select: { selection.begin(with: $0.id) })
     }
 
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text(section.title).font(.tabTitle).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
-            HStack(spacing: 12) {
-                LibrarySearchField(settledText: $searchText)
-                Button {
-                    isPickingFiles = true
-                } label: {
-                    Group {
-                        if importSession.isImporting {
-                            ProgressView().tint(Color.onAccent)
-                        } else {
-                            Image(systemName: "plus").font(.title3.weight(.semibold))
-                        }
-                    }
-                    .foregroundStyle(Color.onAccent)
-                    .frame(width: 48, height: 48)
-                    .background(Color.accentCoral, in: Circle())
-                }
-                .disabled(importSession.isImporting)
-                .accessibilityLabel(importSession.isImporting ? "Importing" : "Import books")
-                ReaderCircleButton(systemImage: "chart.bar", label: "Reading stats") { showsStats = true }
-                ReaderCircleButton(systemImage: "gearshape", label: "Settings") { showsSettings = true }
-            }
-        }
+    private func selectedBooks() -> [Book] {
+        books.filter { selection.contains($0.id) }
     }
 
-    private var emptyLibrary: some View {
-        VStack(spacing: 16) {
-            Image(systemName: "books.vertical").font(.largeTitle).foregroundStyle(Color.inkSoft)
-            Text("No books yet").font(.cardTitle).foregroundStyle(Color.ink)
-            Text("Import EPUB files from the Files app, or open one in Folio from the share sheet.")
-                .font(.subheadline).foregroundStyle(Color.inkSoft).multilineTextAlignment(.center)
-            Button("Import books") { isPickingFiles = true }
-                .font(.capsuleButton)
-                .foregroundStyle(Color.onAccent)
-                .padding(.horizontal, 24)
-                .frame(height: 48)
-                .background(Color.accentCoral, in: Capsule())
+    private func markSelectedFinished() {
+        BookActions.setStatus(.finished, for: selectedBooks(), context: context)
+        selection.end()
+        refresh()
+    }
+
+    private func markSelectedUnread() {
+        BookActions.setStatus(.unread, for: selectedBooks(), context: context)
+        selection.end()
+        refresh()
+    }
+
+    private func deleteSelected() {
+        let chosen = selectedBooks()
+        let failed = BookActions.delete(chosen, context: context)
+        if failed > 0 {
+            notice = Notice(title: "Couldn't delete", message: "\(failed) of \(chosen.count) books were kept. Try again in a moment.")
         }
-        .frame(maxWidth: .infinity)
-        .padding(.top, 48)
+        selection.end()
+        refresh()
+    }
+
+    /// Reloads what the shelves lean on, then rebuilds them. Search, sort and filter changes only rebuild.
+    private func refresh() {
+        facts = LibraryFacts.load(context: context)
+        booksWithoutData = books.count { facts.traits[$0.id] == nil }
+        let reading = books.count { $0.status == .reading }
+        countLine = "\(books.count) \(books.count == 1 ? "book" : "books")" + (reading > 0 ? ", \(reading) reading" : "")
+        rebuild()
     }
 
     private func rebuild() {
-        shelves = BookShelf.make(from: books, section: section, search: searchText)
+        let isPlain = section == .all && searchText.isEmpty && sort == .recommended && !filter.isActive
+        continueBook = isPlain ? BookLookup.current(context: context) : nil
+        shelves = BookShelf.make(
+            from: books, section: section, search: searchText, sort: sort, filter: filter, facts: facts, featured: continueBook)
+        shownBookIDs = Array(Set(shelves.flatMap(\.books).map(\.id)))
     }
 }
 
 #if DEBUG
     #Preview("Library") {
-        NavigationStack { LibraryView(section: .all) }
+        NavigationStack { LibraryView(section: .constant(.all)) }
             .previewEnvironment()
     }
 
     #Preview("Reading") {
-        NavigationStack { LibraryView(section: .reading) }
+        NavigationStack { LibraryView(section: .constant(.reading)) }
             .previewEnvironment()
     }
 
     #Preview("Empty") {
-        NavigationStack { LibraryView(section: .all) }
+        NavigationStack { LibraryView(section: .constant(.all)) }
             .previewEnvironment(empty: true)
     }
 
     #Preview("Dark, largest text") {
-        NavigationStack { LibraryView(section: .all) }
+        NavigationStack { LibraryView(section: .constant(.all)) }
             .previewEnvironment()
             .preferredColorScheme(.dark)
             .dynamicTypeSize(.accessibility3)
