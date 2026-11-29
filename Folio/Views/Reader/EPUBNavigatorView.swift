@@ -59,6 +59,8 @@ struct EPUBNavigatorView: UIViewControllerRepresentable {
         var onHighlightTapped: (UUID, CGRect?) -> Void
         var settings: ReaderSettings
         let controller: ReaderController
+        private var largestSafeInsets = UIEdgeInsets.zero
+        private var insetsWindowSize = CGSize.zero
 
         init(
             controller: ReaderController, settings: ReaderSettings,
@@ -92,10 +94,18 @@ struct EPUBNavigatorView: UIViewControllerRepresentable {
             }
         }
 
-        /// Keeps the text clear of the title bar and the buttons, which sit over the page.
+        /// Keeps the text clear of the title bar and the buttons, which sit over the page. Hiding the
+        /// controls also hides the status bar, which shrinks the safe area, so the largest insets seen
+        /// at this window size are kept and the text never reflows when the controls toggle.
         func navigatorContentInset(_ navigator: VisualNavigator) -> UIEdgeInsets? {
             let safe = navigator.view.window?.safeAreaInsets ?? .zero
-            return UIEdgeInsets(top: safe.top + 72, left: 0, bottom: safe.bottom + 88, right: 0)
+            if navigator.view.bounds.size != insetsWindowSize {
+                insetsWindowSize = navigator.view.bounds.size
+                largestSafeInsets = .zero
+            }
+            largestSafeInsets.top = max(largestSafeInsets.top, safe.top)
+            largestSafeInsets.bottom = max(largestSafeInsets.bottom, safe.bottom)
+            return UIEdgeInsets(top: largestSafeInsets.top + 72, left: 0, bottom: largestSafeInsets.bottom + 88, right: 0)
         }
 
         /// The selection gets our own popover, so the system menu stays hidden.
