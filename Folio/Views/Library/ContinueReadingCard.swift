@@ -3,6 +3,8 @@ import SwiftUI
 /// The book to pick up again, with how far in you are. The whole card opens it.
 struct ContinueReadingCard: View {
     let book: Book
+    /// Seconds left at this book's pace, nil until enough of it was read.
+    var timeLeft: Int?
     let open: (Book) -> Void
 
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -22,6 +24,9 @@ struct ContinueReadingCard: View {
                     Text(book.authorLine).font(.footnote).foregroundStyle(Color.inkSoft).lineLimit(1)
                     ProgressView(value: book.progress).tint(Color.statusReading)
                     Text("\(Int((book.progress * 100).rounded()))% read").font(.chip).foregroundStyle(Color.inkSoft)
+                    if let timeLeft {
+                        Text("About \(ReadingDurationText.short(timeLeft)) left").font(.chip).foregroundStyle(Color.inkSoft)
+                    }
                     Text("Resume")
                         .font(.capsuleButton)
                         .foregroundStyle(Color.onAccent)
@@ -35,20 +40,23 @@ struct ContinueReadingCard: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Continue reading, \(book.title), by \(book.authorLine), \(Int((book.progress * 100).rounded())) percent")
+        .accessibilityLabel(
+            "Continue reading, \(book.title), by \(book.authorLine), \(Int((book.progress * 100).rounded())) percent"
+                + (timeLeft.map { ", about \(ReadingDurationText.spoken($0)) left" } ?? "")
+        )
         .accessibilityHint("Opens the book")
     }
 }
 
 #if DEBUG
     #Preview("Continue") {
-        ContinueReadingCard(book: PreviewData.samples[0], open: { _ in })
+        ContinueReadingCard(book: PreviewData.samples[0], timeLeft: 7800, open: { _ in })
             .padding()
             .background(Color.pageCream)
     }
 
     #Preview("Dark, largest text") {
-        ContinueReadingCard(book: PreviewData.samples[0], open: { _ in })
+        ContinueReadingCard(book: PreviewData.samples[0], timeLeft: 7800, open: { _ in })
             .padding()
             .background(Color.pageCream)
             .preferredColorScheme(.dark)

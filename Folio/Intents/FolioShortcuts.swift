@@ -22,5 +22,15 @@ struct FolioShortcuts: AppShortcutsProvider {
             shortTitle: "Mark as Finished",
             systemImageName: "checkmark.circle"
         )
+        AppShortcut(
+            intent: TimeLeftIntent(),
+            phrases: [
+                "How much is left in my book in \(.applicationName)",
+                "How long is left in \(\.$book) in \(.applicationName)",
+                "Time left in \(\.$book) in \(.applicationName)",
+            ],
+            shortTitle: "Time Left",
+            systemImageName: "hourglass"
+        )
     }
 }

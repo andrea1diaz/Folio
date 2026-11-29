@@ -5,6 +5,8 @@ struct StatTile: View {
     let title: String
     let value: String
     let detail: String
+    /// The value as VoiceOver should say it, when the screen shortens it.
+    var spokenValue: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -14,7 +16,13 @@ struct StatTile: View {
         }
         .cardSurface()
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(title), \(value). \(detail)")
+        .accessibilityLabel("\(title), \(spokenValue ?? value). \(detail)")
+    }
+}
+
+extension StatTile {
+    init(_ content: StatTileContent) {
+        self.init(title: content.title, value: content.value, detail: content.detail, spokenValue: content.spokenValue)
     }
 }
 

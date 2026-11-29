@@ -1,13 +1,15 @@
 import SwiftData
 import SwiftUI
 
-/// One book: its cover, where you are with it, and a button to read.
+/// One book: its cover, where you are with it, the time spent in it, and a button to read.
 struct BookDetailView: View {
     let book: Book
 
     @Environment(\.modelContext) private var context
     @State private var isReading = false
     @State private var finishedBook: FinishedBook?
+    @State private var pace = BookPace([])
+    @State private var recap: SittingRecap?
 
     var body: some View {
         ScrollView {
@@ -45,7 +47,7 @@ struct BookDetailView: View {
                 }
                 BookReviewSection(book: book)
                 BookDataSection(book: book)
-                if !book.language.isEmpty || !book.isbn.isEmpty {
+                if !book.language.isEmpty || !book.isbn.isEmpty || pace.seconds > 0 {
                     details
                 }
             }
@@ -76,26 +78,54 @@ struct BookDetailView: View {
                 .accessibilityLabel("More")
             }
         }
-        .fullScreenCover(isPresented: $isReading) { ReaderView(book: book) }
+        .fullScreenCover(isPresented: $isReading) {
+            ReaderView(book: book) { recap = $0.isWorthShowing ? $0 : nil }
+        }
+        .recapToast($recap)
+        .onAppear(perform: loadPace)
+        .onChange(of: isReading) {
+            if !isReading { loadPace() }
+        }
         .reviewSheet(for: $finishedBook)
     }
 
     private var details: some View {
         VStack(spacing: 0) {
+            if pace.seconds > 0 {
+                detailRow("Time reading", ReadingDurationText.short(pace.seconds), spoken: ReadingDurationText.spoken(pace.seconds))
+                detailRow("Pace", pace.pagesPerHour.map(ReadingDurationText.pace) ?? untilPages(BookPace.minimumPagesForPace))
+                if book.status != .finished, book.progress < 1 {
+                    if let left = pace.secondsLeft(at: book.progress) {
+                        detailRow("Time left", "About \(ReadingDurationText.short(left))", spoken: "About \(ReadingDurationText.spoken(left))")
+                    } else {
+                        detailRow("Time left", untilPages(BookPace.minimumPagesForTimeLeft))
+                    }
+                }
+            }
             if !book.language.isEmpty { detailRow("Language", Locale.current.localizedString(forLanguageCode: book.language) ?? book.language) }
             if !book.isbn.isEmpty { detailRow("ISBN", book.isbn) }
         }
         .background(Color.cardCream, in: RoundedRectangle(cornerRadius: CornerRadius.inner))
     }
 
-    private func detailRow(_ title: String, _ value: String) -> some View {
+    private func detailRow(_ title: String, _ value: String, spoken: String? = nil) -> some View {
         HStack {
             Text(title).font(.subheadline).foregroundStyle(Color.inkSoft)
             Spacer()
             Text(value).font(.subheadline).foregroundStyle(Color.ink)
         }
         .padding(16)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(title), \(spoken ?? value)")
+    }
+
+    /// What a row says before enough pages were read to know.
+    private func untilPages(_ needed: Int) -> String {
+        "After \(needed) pages, \(min(pace.pages, needed)) so far"
+    }
+
+    private func loadPace() {
+        pace = BookPace(ReadingDayStore.records(for: book.id, context: context))
     }
 }
 

@@ -63,4 +63,6 @@ Shape: `CornerRadius` inner 12 and small 8 today (add card 20 and row 16 when a 
 
 - **Book card**: cover, title, author, then the status line (a progress bar and percent while reading, an icon and word for finished or unread, a star and number for the rating). Inside a section that is one status the word is left out
 - **Continue reading card**: flat `cardCream`, the cover, title, progress and a coral Resume capsule. It is not a hero, the stats card stays the one gradient
+- **This week card**: flat `cardCream` under Continue reading, only in the plain library view. "This week" and a chevron, the week's time in `cardTitle`, the streak with a flame and the year's books (or "8 of 20") as labels with icons, seven `accentCoral` capsule bars at most 360 pt wide in all, empty days a thin `inkSoft` dash, "Today" named in words. Stacks at accessibility sizes. The whole card is one button
+- **Goal ring**: on the stats hero only, an `accentCoral` arc on a `fieldCream` track, always beside the words "of 20" or "Goal reached"
 - **Selecting**: a coral check on a covered ring in the cover's corner, and a `cardCream` bar along the bottom with capsule actions

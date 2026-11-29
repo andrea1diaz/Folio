@@ -9,7 +9,7 @@ struct EPUBNavigatorView: UIViewControllerRepresentable {
     let initialLocatorJSON: String
     let settings: ReaderSettings
     let controller: ReaderController
-    let onLocationChange: (String?, Double) -> Void
+    let onLocationChange: (String?, Double, Int?) -> Void
     let onFailure: () -> Void
     let onTap: () -> Void
     let onSelection: (SelectionSnapshot) -> Void
@@ -53,7 +53,7 @@ struct EPUBNavigatorView: UIViewControllerRepresentable {
     }
 
     final class Coordinator: NSObject, EPUBNavigatorDelegate {
-        var onLocationChange: (String?, Double) -> Void
+        var onLocationChange: (String?, Double, Int?) -> Void
         var onTap: () -> Void
         var onSelection: (SelectionSnapshot) -> Void
         var onHighlightTapped: (UUID, CGRect?) -> Void
@@ -64,7 +64,7 @@ struct EPUBNavigatorView: UIViewControllerRepresentable {
 
         init(
             controller: ReaderController, settings: ReaderSettings,
-            onLocationChange: @escaping (String?, Double) -> Void, onTap: @escaping () -> Void,
+            onLocationChange: @escaping (String?, Double, Int?) -> Void, onTap: @escaping () -> Void,
             onSelection: @escaping (SelectionSnapshot) -> Void, onHighlightTapped: @escaping (UUID, CGRect?) -> Void
         ) {
             self.controller = controller
@@ -81,7 +81,7 @@ struct EPUBNavigatorView: UIViewControllerRepresentable {
             controller.currentLocation = json.map {
                 ReaderLocation(locatorJSON: $0, href: locator.href.string, title: locator.title, position: position)
             }
-            onLocationChange(json, position)
+            onLocationChange(json, position, locator.locations.position)
         }
 
         func navigator(_ navigator: VisualNavigator, didTapAt point: CGPoint) {

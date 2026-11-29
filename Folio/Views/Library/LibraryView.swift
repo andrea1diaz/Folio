@@ -19,6 +19,12 @@ struct LibraryView: View {
     @State private var shownBookIDs: [UUID] = []
     @State private var facts = LibraryFacts.empty
     @State private var continueBook: Book?
+    /// Seconds the Continue book still needs at its pace, nil until it has one.
+    @State private var continueTimeLeft: Int?
+    @State private var summary = StatsSummary()
+    @State private var showsSummary = false
+    @State private var recap: SittingRecap?
+    @AppStorage(ReadingGoal.storageKey) private var goal = 0
     @State private var isPickingFiles = false
     @State private var openedBook: Book?
     @State private var detailBook: Book?
@@ -44,7 +50,9 @@ struct LibraryView: View {
     var body: some View {
         shelvesView
             .environment(selection)
-            .fullScreenCover(item: $openedBook) { ReaderView(book: $0) }
+            .fullScreenCover(item: $openedBook) { book in
+                ReaderView(book: book) { recap = $0.isWorthShowing ? $0 : nil }
+            }
             .reviewSheet(for: $finishedBook)
             .task { openRoutedBook() }
             .onChange(of: router.bookToOpen) { openRoutedBook() }
@@ -93,7 +101,8 @@ struct LibraryView: View {
             .task(id: saveTick) {
                 guard saveTick > 0 else { return }
                 try? await Task.sleep(for: .milliseconds(250))
-                if !Task.isCancelled, openedBook == nil { refresh() }
+                // A book read from its details or the stats refreshes the library when they close.
+                if !Task.isCancelled, openedBook == nil, detailBook == nil, !showsStats { refresh() }
             }
             .onAppear(perform: refresh)
             .onChange(of: books.count) { refresh() }
@@ -126,7 +135,10 @@ struct LibraryView: View {
                         .font(.footnote).foregroundStyle(Color.inkSoft)
                 }
                 if let continueBook {
-                    ContinueReadingCard(book: continueBook) { openedBook = $0 }
+                    ContinueReadingCard(book: continueBook, timeLeft: continueTimeLeft) { openedBook = $0 }
+                }
+                if showsSummary {
+                    StatsSummaryCard(summary: summary) { showsStats = true }
                 }
                 if shelves.isEmpty {
                     LibraryEmptyState(
@@ -145,6 +157,8 @@ struct LibraryView: View {
             .padding(.vertical, 16)
         }
         .scrollDismissesKeyboard(.interactively)
+        .onChange(of: goal) { refresh() }
+        .recapToast($recap)
         .background(Color.pageCream)
         .background {
             LibraryShortcuts(
@@ -248,12 +262,15 @@ struct LibraryView: View {
         booksWithoutData = books.count { facts.traits[$0.id] == nil }
         let reading = books.count { $0.status == .reading }
         countLine = "\(books.count) \(books.count == 1 ? "book" : "books")" + (reading > 0 ? ", \(reading) reading" : "")
+        summary = HomeStats.summary(goal: goal, context: context)
         rebuild()
     }
 
     private func rebuild() {
         let isPlain = section == .all && searchText.isEmpty && sort == .recommended && !filter.isActive
         continueBook = isPlain ? BookLookup.current(context: context) : nil
+        continueTimeLeft = HomeStats.timeLeft(for: continueBook, context: context)
+        showsSummary = isPlain && !books.isEmpty
         shelves = BookShelf.make(
             from: books, section: section, search: searchText, sort: sort, filter: filter, facts: facts, featured: continueBook)
         shownBookIDs = Array(Set(shelves.flatMap(\.books).map(\.id)))
