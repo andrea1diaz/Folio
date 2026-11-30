@@ -7,20 +7,21 @@ struct ReadingLogRow: View {
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: session.isOpen ? "book" : "checkmark.circle")
-                .foregroundStyle(Color.ink)
+                .foregroundStyle(Color.studioInk)
                 .frame(width: 36, height: 36)
-                .background(Color.fieldCream, in: Circle())
+                .background(Color.studioCream, in: Circle())
+                .overlay(Circle().strokeBorder(Color.studioInk, lineWidth: 1))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.rowTitle).foregroundStyle(Color.ink)
+                Text(title).font(.rowTitle).foregroundStyle(Color.studioInk)
                 if session.stars > 0 {
-                    Text(StarRating.description(for: session.stars)).font(.chip).foregroundStyle(Color.inkSoft)
+                    Text(StarRating.description(for: session.stars)).font(.chip).foregroundStyle(Color.studioInkSoft)
                 }
             }
             Spacer(minLength: 8)
         }
-        .padding(12)
-        .readerRow(minHeight: 56)
+        .frame(minHeight: 32)
+        .studioCard(padding: 12)
         .accessibilityElement(children: .combine)
     }
 
@@ -43,13 +44,13 @@ struct ReadingLogRow: View {
             ReadingLogRow(session: PreviewData.openSession)
         }
         .padding()
-        .background(Color.pageCream)
+        .background(Color.studioCream)
     }
 
     #Preview("Dark, largest text") {
         ReadingLogRow(session: PreviewData.ratedSession)
             .padding()
-            .background(Color.pageCream)
+            .background(Color.studioCream)
             .preferredColorScheme(.dark)
             .dynamicTypeSize(.accessibility3)
     }

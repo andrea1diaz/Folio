@@ -66,3 +66,13 @@ Shape: `CornerRadius` inner 12 and small 8 today (add card 20 and row 16 when a 
 - **This week card**: flat `cardCream` under Continue reading, only in the plain library view. "This week" and a chevron, the week's time in `cardTitle`, the streak with a flame and the year's books (or "8 of 20") as labels with icons, seven `accentCoral` capsule bars at most 360 pt wide in all, empty days a thin `inkSoft` dash, "Today" named in words. Stacks at accessibility sizes. The whole card is one button
 - **Goal ring**: on the stats hero only, an `accentCoral` arc on a `fieldCream` track, always beside the words "of 20" or "Goal reached"
 - **Selecting**: a coral check on a covered ring in the cover's corner, and a `cardCream` bar along the bottom with capsule actions
+
+## Studio look (book details)
+
+A second direction taken from a book page reference (cover on a colored band, a rounded sheet rising under it, outlined capsule buttons) and a studio website reference (sage and cream, thin dark brown outlines, small uppercase typewriter labels on a marker, serif display). The book details screen uses it, other screens move to it one at a time.
+
+- **Colors**: `studioSage` (band, main button, leading chip), `studioCream` (the sheet), `studioPaper` (outlined cards), `studioInk` and `studioInkSoft` (text and outlines), `studioRed` (the author line), `studioGold` (rating stars), `studioLilac` (the marker behind a section label). Each has a dark value and a contrast test. Red never sits on sage
+- **Outlines**: 1.5 pt `studioInk` around cards, buttons and the strip, 1 pt around chips (`StudioStroke`, `studioCard()`, `studioPillLabel()`)
+- **Type**: serif `studioTitle`, `studioHeading`, `studioNumber` and the italic `studioByline`, typewriter `studioLabel` in uppercase through `StudioLabel`. All text styles, so Dynamic Type scales them
+- **Layout**: a 170 pt sage band with the 150 pt cover overlapping a cream sheet with `CornerRadius.sheet` top corners and an outlined top edge, content capped at 560 pt. Category line, title, "by author", rating line, status pill with place, two outlined capsules side by side (stacked when they don't fit), a divider, then Synopsis, Your reading, Your review, Book info and Details
+- **Status stays separate**: the status pill keeps its icon and word, so sage is never read as "finished"

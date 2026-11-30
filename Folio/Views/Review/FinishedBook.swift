@@ -1,10 +1,11 @@
 import SwiftData
 import SwiftUI
 
-/// A book that was just finished, waiting for its rating and review.
+/// A book that was just finished, or a finished book opened to rate again, waiting for its rating and review.
 struct FinishedBook: Identifiable {
     let session: ReadingSession
     let title: String
+    var heading = "You finished it"
 
     var id: UUID { session.id }
 }
@@ -23,7 +24,7 @@ private struct FinishedBookReview: ViewModifier {
     func body(content: Content) -> some View {
         content.sheet(item: $finished) { item in
             ReviewSheet(
-                heading: "You finished it", bookTitle: item.title, rating: item.session.stars, review: item.session.review,
+                heading: item.heading, bookTitle: item.title, rating: item.session.stars, review: item.session.review,
                 onSave: { rating, review in
                     ReadingLog.save(stars: rating, review: review, in: item.session, context: context)
                     finished = nil

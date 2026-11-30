@@ -20,12 +20,12 @@ struct BookDataStoreTests {
 
     @Test func storingKeepsOneSnapshotPerSourceInSourceOrder() {
         let bookID = UUID()
-        BookDataStore.store([.openLibrary: .found(data(.openLibrary)), .fable: .found(data(.fable))], for: bookID, context: context)
+        BookDataStore.store([.hardcover: .found(data(.hardcover)), .fable: .found(data(.fable))], for: bookID, context: context)
         BookDataStore.store([.fable: .found(data(.fable, score: 3))], for: bookID, context: context)
 
         let snapshots = BookDataStore.snapshots(for: bookID, context: context)
 
-        #expect(snapshots.map(\.source) == [.fable, .openLibrary])
+        #expect(snapshots.map(\.source) == [.fable, .hardcover])
         #expect(snapshots.first?.score == 3)
     }
 
@@ -44,7 +44,7 @@ struct BookDataStoreTests {
         let bookID = UUID()
         BookDataStore.store([.fable: .found(data(.fable))], for: bookID, context: context)
 
-        BookDataStore.store([.fable: .failed, .hardcover: .needsToken, .openLibrary: .tokenRejected], for: bookID, context: context)
+        BookDataStore.store([.fable: .failed, .hardcover: .tokenRejected], for: bookID, context: context)
 
         let snapshots = BookDataStore.snapshots(for: bookID, context: context)
         #expect(snapshots.map(\.source) == [.fable])
@@ -73,5 +73,18 @@ struct BookDataStoreTests {
             book, storage: LibraryStorage(root: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)), context: context)
 
         #expect(BookDataStore.snapshots(for: bookID, context: context).isEmpty)
+    }
+
+    @Test func rowsFromARemovedSourceAreHiddenAndClearedOnTheNextStore() throws {
+        let bookID = UUID()
+        let old = BookDataSnapshot(bookID: bookID, source: .fable, data: data())
+        old.sourceRaw = "openLibrary"
+        context.insert(old)
+
+        #expect(BookDataStore.snapshots(for: bookID, context: context).isEmpty)
+
+        BookDataStore.store([.fable: .found(data(.fable))], for: bookID, context: context)
+
+        #expect(try context.fetch(FetchDescriptor<BookDataSnapshot>()).map(\.sourceRaw) == ["fable"])
     }
 }

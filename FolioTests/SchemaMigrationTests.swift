@@ -72,11 +72,40 @@ struct SchemaMigrationTests {
     @Test func aVersionFourStoreOpensWithReadingDays() throws {
         try migrate(from: SchemaV4.self) { context in
             context.insert(Book(title: "Fourth Wing"))
+            context.insert(SchemaV4.BookDataSnapshot(bookID: UUID(), source: .fable, tags: ["Fantasy"]))
         } check: { context throws in
             ReadingDayStore.add(seconds: 120, pages: 2, progress: 0.01, bookID: UUID(), context: context)
 
             #expect(try context.fetch(FetchDescriptor<Book>()).map(\.title) == ["Fourth Wing"])
+            let snapshot = try context.fetch(FetchDescriptor<BookDataSnapshot>()).first
+            #expect(snapshot?.tags == ["Fantasy"])
+            #expect(snapshot?.moods == [])
             #expect(try context.fetch(FetchDescriptor<ReadingDay>()).first?.seconds == 120)
+        }
+    }
+
+    @Test func aVersionFiveStoreOpensWithMoods() throws {
+        var data = FetchedBookData()
+        data.moods = ["dark", "tense"]
+        try migrate(from: SchemaV5.self) { context in
+            context.insert(SchemaV4.BookDataSnapshot(bookID: UUID(), source: .hardcover, tags: ["Thriller"]))
+        } check: { context throws in
+            context.insert(BookDataSnapshot(bookID: UUID(), source: .hardcover, data: data))
+            try context.save()
+
+            let snapshots = try context.fetch(FetchDescriptor<BookDataSnapshot>())
+            #expect(snapshots.first { $0.tags == ["Thriller"] }?.moods == [])
+            #expect(snapshots.first { !$0.moods.isEmpty }?.moods == ["dark", "tense"])
+        }
+    }
+
+    @Test func aVersionSixStoreOpensWithAnEmptySynopsis() throws {
+        try migrate(from: SchemaV6.self) { context in
+            context.insert(SchemaV6.BookDataSnapshot(bookID: UUID(), source: .hardcover, moods: ["Dark"]))
+        } check: { context throws in
+            let snapshot = try context.fetch(FetchDescriptor<BookDataSnapshot>()).first
+            #expect(snapshot?.moods == ["Dark"])
+            #expect(snapshot?.synopsis == "")
         }
     }
 }

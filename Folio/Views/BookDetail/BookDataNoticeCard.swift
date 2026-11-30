@@ -9,15 +9,15 @@ struct BookDataNoticeCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(source.name).font(.rowTitle).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
-            Text(message).font(.subheadline).foregroundStyle(Color.ink)
+            Text(source.name).font(.rowTitle).foregroundStyle(Color.studioInk).accessibilityAddTraits(.isHeader)
+            Text(message).font(.subheadline).foregroundStyle(Color.studioInk)
             if let actionTitle {
                 Button(action: action) {
-                    Text(actionTitle).cardPillLabel()
+                    Text(actionTitle).studioPillLabel()
                 }
             }
         }
-        .cardSurface()
+        .studioCard(padding: 20)
         .accessibilityElement(children: .contain)
     }
 }
@@ -27,17 +27,17 @@ struct BookDataNoticeCard: View {
         VStack(spacing: 16) {
             BookDataNoticeCard(
                 source: .hardcover, message: "Add your Hardcover token in Settings to get its data.", actionTitle: "Open Settings")
-            BookDataNoticeCard(source: .fable, message: "Couldn't reach Fable. Try Refresh in a moment.")
-            BookDataNoticeCard(source: .openLibrary, message: "Not checked yet. Tap Refresh.")
+            BookDataNoticeCard(source: .fable, message: "Couldn't reach Fable. Pull down to try again.")
+            BookDataNoticeCard(source: .hardcover, message: "Hardcover didn't accept the saved token. Paste it again in Settings.")
         }
         .padding()
-        .background(Color.pageCream)
+        .background(Color.studioCream)
     }
 
     #Preview("Dark, largest text") {
         BookDataNoticeCard(source: .hardcover, message: "Add your Hardcover token in Settings to get its data.", actionTitle: "Open Settings")
             .padding()
-            .background(Color.pageCream)
+            .background(Color.studioCream)
             .preferredColorScheme(.dark)
             .dynamicTypeSize(.accessibility3)
     }

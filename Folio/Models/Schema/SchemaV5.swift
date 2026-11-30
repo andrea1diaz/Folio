@@ -1,12 +1,12 @@
 import SwiftData
 
-/// Adds reading days. While it is the latest version it names the live model classes;
-/// before a change that SwiftData can't migrate on its own, copy each changed class into this
-/// enum as it is now, so this version keeps describing the stored data.
+/// Adds reading days. It must keep describing the data stored at this version, so before a live class
+/// changes in a way SwiftData can't migrate on its own, copy the class as it is now into this enum.
+/// `BookDataSnapshot` is stored as it was in V4, so it reuses that copy instead of making its own.
 enum SchemaV5: VersionedSchema {
     static let versionIdentifier = Schema.Version(5, 0, 0)
 
     static var models: [any PersistentModel.Type] {
-        [Book.self, Highlight.self, Bookmark.self, ReadingSession.self, BookDataSnapshot.self, ReadingDay.self]
+        [Book.self, Highlight.self, Bookmark.self, ReadingSession.self, SchemaV4.BookDataSnapshot.self, ReadingDay.self]
     }
 }

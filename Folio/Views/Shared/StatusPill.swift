@@ -6,14 +6,15 @@ struct StatusPill: View {
 
     var body: some View {
         Label {
-            Text(status.label).foregroundStyle(Color.ink)
+            Text(status.label).foregroundStyle(Color.studioInk)
         } icon: {
             Image(systemName: status.symbol).foregroundStyle(status.color)
         }
         .font(.chip)
         .padding(.horizontal, 10)
         .padding(.vertical, 5)
-        .background(Color.fieldCream, in: Capsule())
+        .background(Color.studioCream, in: Capsule())
+        .overlay(Capsule().strokeBorder(Color.studioInk, lineWidth: 1))
     }
 }
 
@@ -23,7 +24,7 @@ struct StatusPill: View {
             ForEach(ReadingStatus.allCases, id: \.self) { StatusPill(status: $0) }
         }
         .padding()
-        .background(Color.cardCream)
+        .background(Color.studioPaper)
     }
 
     #Preview("Dark, largest text") {
@@ -31,7 +32,7 @@ struct StatusPill: View {
             ForEach(ReadingStatus.allCases, id: \.self) { StatusPill(status: $0) }
         }
         .padding()
-        .background(Color.cardCream)
+        .background(Color.studioPaper)
         .preferredColorScheme(.dark)
         .dynamicTypeSize(.accessibility3)
     }

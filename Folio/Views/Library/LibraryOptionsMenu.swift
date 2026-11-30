@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The round menu next to search: how the library is sorted, which tags and warnings narrow it, and selecting books.
+/// The round menu next to search: how the library is sorted, which tags, moods, warnings and spice narrow it, and selecting books.
 struct LibraryOptionsMenu: View {
     @Binding var sort: LibrarySort
     @Binding var filter: LibraryFilter
@@ -13,18 +13,16 @@ struct LibraryOptionsMenu: View {
             Picker("Sort by", selection: $sort) {
                 ForEach(LibrarySort.allCases) { Label($0.title, systemImage: $0.symbol).tag($0) }
             }
-            Menu("Tags", systemImage: "tag") {
-                if facts.tagOptions.isEmpty { Text("Open a book's details to load its data") }
-                ForEach(facts.tagOptions, id: \.self) { tag in
-                    Toggle(tag.capitalized, isOn: toggle(tag, in: \.tags))
-                }
-            }
-            Menu("Hide warnings", systemImage: "exclamationmark.triangle") {
-                if facts.warningOptions.isEmpty { Text("Open a book's details to load its data") }
-                ForEach(facts.warningOptions, id: \.self) { warning in
-                    Toggle(warning.capitalized, isOn: toggle(warning, in: \.hiddenWarnings))
-                }
-            }
+            options("Tags", systemImage: "tag", values: facts.tagOptions, in: \.tags, label: \.capitalized, hides: false)
+            options(
+                "Moods", systemImage: "theatermasks", values: facts.moodOptions, in: \.moods, label: \.sentenceCased, hides: false,
+                emptyText: "Moods come from Hardcover. Refresh a book's details to load them")
+            options(
+                "Hide warnings", systemImage: "exclamationmark.triangle", values: facts.warningOptions, in: \.hiddenWarnings,
+                label: \.capitalized, hides: true)
+            options(
+                "Hide spice", systemImage: "flame", values: facts.spiceOptions, in: \.hiddenSpice, label: \.sentenceCased, hides: true,
+                emptyText: "Spice comes from Fable. Open or refresh a book's details to load it")
             if isOn {
                 Button("Reset", systemImage: "arrow.counterclockwise") {
                     sort = .recommended
@@ -46,7 +44,25 @@ struct LibraryOptionsMenu: View {
                 }
         }
         .accessibilityLabel("Sort and filter")
-        .accessibilityValue(isOn ? "On" : "")
+        .accessibilityValue(filter.spokenValue(sort: sort))
+    }
+
+    /// A submenu of choices that keeps, or with `hides` drops, the books with any of them.
+    private func options(
+        _ title: String, systemImage: String, values: [String], in keyPath: WritableKeyPath<LibraryFilter, Set<String>>,
+        label: KeyPath<String, String>, hides: Bool, emptyText: String = "Open or refresh a book's details to load its data"
+    ) -> some View {
+        Menu(title, systemImage: systemImage) {
+            if values.isEmpty {
+                Text(emptyText)
+            } else {
+                Section(hides ? "Hides books with any of these" : "Shows books with any of these") {
+                    ForEach(values, id: \.self) { value in
+                        Toggle(value[keyPath: label], isOn: toggle(value, in: keyPath))
+                    }
+                }
+            }
+        }
     }
 
     private func toggle(_ value: String, in keyPath: WritableKeyPath<LibraryFilter, Set<String>>) -> Binding<Bool> {

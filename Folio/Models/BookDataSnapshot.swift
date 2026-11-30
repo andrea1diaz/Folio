@@ -16,7 +16,9 @@ final class BookDataSnapshot {
     var ratingsCount: Int?
     var spice = ""
     var spiceDetail = ""
+    var synopsis = ""
     var tags: [String] = []
+    var moods: [String] = []
     var warnings: [ContentWarning] = []
     var fetchedAt = Date()
 
@@ -35,7 +37,9 @@ final class BookDataSnapshot {
         ratingsCount = data.ratingsCount
         spice = data.spice
         spiceDetail = data.spiceDetail
+        synopsis = data.synopsis
         tags = data.tags
+        moods = data.moods
         warnings = data.warnings
     }
 }

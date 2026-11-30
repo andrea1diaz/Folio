@@ -1,28 +1,30 @@
 import SwiftUI
 
-/// A read-only capsule for a tag or a content warning.
+/// A read-only outlined capsule for a tag, a mood or a content warning, sage when it leads.
 struct TagChip: View {
     let text: String
+    var isLead = false
 
     var body: some View {
         Text(text)
             .font(.chip)
-            .foregroundStyle(Color.ink)
+            .foregroundStyle(Color.studioInk)
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
-            .background(Color.fieldCream, in: Capsule())
+            .background(isLead ? Color.studioSage : Color.studioCream, in: Capsule())
+            .overlay(Capsule().strokeBorder(Color.studioInk, lineWidth: 1))
     }
 }
 
 #if DEBUG
     #Preview("Chip") {
-        TagChip(text: "Fantasy").padding().background(Color.cardCream)
+        TagChip(text: "Fantasy").padding().background(Color.studioPaper)
     }
 
     #Preview("Dark, largest text") {
         TagChip(text: "violence 181")
             .padding()
-            .background(Color.cardCream)
+            .background(Color.studioPaper)
             .preferredColorScheme(.dark)
             .dynamicTypeSize(.accessibility3)
     }

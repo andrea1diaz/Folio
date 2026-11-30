@@ -13,4 +13,16 @@ extension Font {
     static let chip = Font.system(.caption, design: .rounded, weight: .semibold)
     /// The label of a filled capsule button.
     static let capsuleButton = Font.system(.subheadline, design: .rounded, weight: .semibold)
+
+    // MARK: - Studio, the book details screen
+    /// The book's title, a serif display.
+    static let studioTitle = Font.system(.largeTitle, design: .serif)
+    /// Section headings such as "Synopsis".
+    static let studioHeading = Font.system(.title2, design: .serif)
+    /// Numbers in the reading strip.
+    static let studioNumber = Font.system(.title3, design: .serif)
+    /// The author line under the title.
+    static let studioByline = Font.system(.body, design: .serif).italic()
+    /// Small uppercase typewriter labels, used through `StudioLabel`.
+    static let studioLabel = Font.system(.caption, design: .monospaced)
 }

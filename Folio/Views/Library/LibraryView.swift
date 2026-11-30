@@ -57,7 +57,14 @@ struct LibraryView: View {
             .task { openRoutedBook() }
             .onChange(of: router.bookToOpen) { openRoutedBook() }
             .sheet(isPresented: $showsSettings) { SettingsView() }
-            .navigationDestination(item: $detailBook) { BookDetailView(book: $0) }
+            .navigationDestination(item: $detailBook) { book in
+                BookDetailView(
+                    book: book,
+                    filterLibrary: {
+                        filter = $0
+                        detailBook = nil
+                    })
+            }
             .navigationDestination(isPresented: $showsStats) { StatsView() }
             .confirmationDialog(
                 "Delete \(bookToDelete?.title ?? "this book")?", isPresented: deleteIsShown, titleVisibility: .visible
@@ -130,8 +137,11 @@ struct LibraryView: View {
                     isSearchFocused: $isSearchFocused, sort: $sort, filter: $filter, facts: facts, isImporting: importSession.isImporting,
                     importBooks: { isPickingFiles = true }, showStats: { showsStats = true }, showSettings: { showsSettings = true },
                     select: { selection.begin() })
+                if filter.isActive {
+                    LibraryActiveFilters(filter: $filter)
+                }
                 if filter.isActive, booksWithoutData > 0 {
-                    Text("No book data yet for ^[\(booksWithoutData) book](inflect: true). Tag filters skip them, warning filters keep them.")
+                    Text("No book data yet for ^[\(booksWithoutData) book](inflect: true). Tag and mood filters skip them, hide filters keep them.")
                         .font(.footnote).foregroundStyle(Color.inkSoft)
                 }
                 if let continueBook {
@@ -259,7 +269,7 @@ struct LibraryView: View {
     /// Reloads what the shelves lean on, then rebuilds them. Search, sort and filter changes only rebuild.
     private func refresh() {
         facts = LibraryFacts.load(context: context)
-        booksWithoutData = books.count { facts.traits[$0.id] == nil }
+        booksWithoutData = books.count { !facts.lookedUp.contains($0.id) }
         let reading = books.count { $0.status == .reading }
         countLine = "\(books.count) \(books.count == 1 ? "book" : "books")" + (reading > 0 ? ", \(reading) reading" : "")
         summary = HomeStats.summary(goal: goal, context: context)

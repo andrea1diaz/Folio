@@ -18,7 +18,7 @@ struct LibraryEmptyState: View {
             ContentUnavailableView {
                 Label("No books match", systemImage: "slider.horizontal.3")
             } description: {
-                Text("Try fewer tags or warnings.")
+                Text("Try fewer filters.")
             } actions: {
                 Button("Clear filters", action: clearFilters).cardPillLabel()
             }

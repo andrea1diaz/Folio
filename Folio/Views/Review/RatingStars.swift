@@ -8,9 +8,9 @@ struct RatingStars: View {
         HStack(spacing: 2) {
             ForEach(1...5, id: \.self) { star in
                 Image(systemName: StarRating.symbol(star: star, rating: rating))
-                    .foregroundStyle(Color.accentCoral)
+                    .foregroundStyle(Color.studioGold)
             }
-            Text(StarRating.description(for: rating)).font(.chip).foregroundStyle(Color.ink).padding(.leading, 6)
+            Text(StarRating.description(for: rating)).font(.chip).foregroundStyle(Color.studioInk).padding(.leading, 6)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(StarRating.description(for: rating))
@@ -24,13 +24,13 @@ struct RatingStars: View {
             RatingStars(rating: 0)
         }
         .padding()
-        .background(Color.cardCream)
+        .background(Color.studioPaper)
     }
 
     #Preview("Dark, largest text") {
         RatingStars(rating: 3)
             .padding()
-            .background(Color.cardCream)
+            .background(Color.studioPaper)
             .preferredColorScheme(.dark)
             .dynamicTypeSize(.accessibility3)
     }

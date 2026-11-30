@@ -73,6 +73,32 @@ struct PaletteContrastTests {
         }
     }
 
+    static let studioSurfaces: [(String, Color)] = [("cream", .studioCream), ("paper", .studioPaper), ("sage", .studioSage)]
+
+    @Test(arguments: appearances)
+    func studioTextReadsOnEveryStudioSurface(style: Appearance) {
+        for (name, surface) in Self.studioSurfaces {
+            for (textName, text) in [("ink", Color.studioInk), ("soft ink", .studioInkSoft)] {
+                let ratio = contrast(text, surface, style)
+                #expect(ratio >= 4.5, "\(textName) on \(name): \(ratio)")
+            }
+        }
+        for (name, surface) in Self.studioSurfaces.prefix(2) {
+            let red = contrast(.studioRed, surface, style)
+            #expect(red >= 4.5, "red on \(name): \(red)")
+        }
+        let marker = contrast(.studioInk, .studioLilac, style)
+        #expect(marker >= 4.5, "ink on lilac: \(marker)")
+    }
+
+    @Test(arguments: appearances)
+    func studioStarsReadOnTheSheet(style: Appearance) {
+        for (name, surface) in Self.studioSurfaces.prefix(2) {
+            let ratio = contrast(.studioGold, surface, style)
+            #expect(ratio >= 3, "gold on \(name): \(ratio)")
+        }
+    }
+
     @Test func increaseContrastNeverWeakensInk() {
         for (name, surface) in Self.surfaces {
             for style in [UIUserInterfaceStyle.light, .dark] {

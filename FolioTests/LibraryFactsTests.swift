@@ -58,7 +58,7 @@ struct LibraryFactsTests {
         let context = container.mainContext
         let id = UUID()
         context.insert(snapshot(id, source: .fable, tags: ["Fantasy", "Romance"], warnings: ["Death"]))
-        context.insert(snapshot(id, source: .openLibrary, tags: ["fantasy", "Dragons"], warnings: []))
+        context.insert(snapshot(id, source: .hardcover, tags: ["fantasy", "Dragons"], warnings: []))
 
         let traits = LibraryFacts.load(context: context).traits[id]
 
@@ -80,5 +80,34 @@ struct LibraryFactsTests {
         context.insert(snapshot(UUID(), source: .fable, tags: ["fantasy"], warnings: []))
 
         #expect(LibraryFacts.load(context: context).tagOptions == ["fantasy", "romance"])
+    }
+
+    @Test func moodsAndSpiceAreTheirOwnOptions() {
+        let context = container.mainContext
+        let id = UUID()
+        var data = FetchedBookData(sourceURL: "https://example.com", spice: "Spicy")
+        data.moods = ["Dark"]
+        data.tags = ["Fantasy"]
+        context.insert(BookDataSnapshot(bookID: id, source: .hardcover, data: data))
+
+        let facts = LibraryFacts.load(context: context)
+
+        #expect(facts.traits[id]?.tags == ["fantasy"])
+        #expect(facts.traits[id]?.moods == ["dark"])
+        #expect(facts.traits[id]?.spice == ["spicy"])
+        #expect(facts.tagOptions == ["fantasy"])
+        #expect(facts.moodOptions == ["dark"])
+        #expect(facts.spiceOptions == ["spicy"])
+    }
+
+    @Test func aBookCheckedWithNothingFoundCountsAsLookedUp() {
+        let context = container.mainContext
+        let checked = UUID()
+        context.insert(snapshot(checked, source: .hardcover, tags: [], warnings: [], found: false))
+
+        let facts = LibraryFacts.load(context: context)
+
+        #expect(facts.lookedUp == [checked])
+        #expect(facts.traits[checked] == nil)
     }
 }
