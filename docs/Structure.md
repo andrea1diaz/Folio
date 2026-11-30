@@ -39,7 +39,7 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 ### Services/Import
 
 - EPUBImporter.swift: copies an EPUB into the library and creates its `Book`, reports duplicates, cleans up when a file can't be read
-- ImportSession.swift: imports the picked files one by one, queues files that arrive meanwhile, picks the EPUBs out of a drop, and words the result
+- ImportSession.swift: imports the picked files one by one, queues files that arrive meanwhile, picks the EPUBs out of a drop, words the result, then looks each new book up in Fable and Hardcover one at a time
 - LibraryStorage.swift: where books and covers live on disk
 - FileHasher.swift: SHA-256 of a file read in chunks, used to catch duplicates
 - ISBN.swift: finds an ISBN-13 or a valid ISBN-10 in an identifier and normalizes it to an ISBN-13
@@ -47,7 +47,9 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 
 ### Services/Library
 
-- BookShelf.swift: builds the shelves (rows or a grid) for a section, a search, a sort and a filter, with counts and a book to leave out of the reading row
+- BookShelf.swift: builds the shelves (New, Recently added, Finished as rows, or a grid) for a section, a search, a sort and a filter, a row opened whole with View all, the count line, and the other books in progress beside the Continue book
+- LibraryGreeting.swift: the greeting for the time of day and the line counting books, books in progress and the streak
+- LibraryCategory.swift: the category row's tiles, the sections that hold books then the most common moods and tags, with counts
 - LibraryFacts.swift: loads the rating of each book's latest read-through, its tags, moods, warnings and spice from the book data, and which books were ever looked up, in predicate fetches
 - LibrarySelection.swift: the books ticked while the library is selecting
 - BookLookup.swift: finds a book by id or title, the one to continue and recent ones, for Siri, Shortcuts and the router
@@ -139,22 +141,27 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 
 ### Library
 
-- LibraryView.swift: the library screen: the Continue card, the week card, shelves, selecting, the alerts and keeping the shelves fresh
-- LibraryHeader.swift: the title with its count, the stats and settings buttons, search, the sort and filter menu and import
-- LibraryOptionsMenu.swift: the round menu that sorts, filters by tag and mood, hides warnings and spice, resets and starts selecting
+- LibraryView.swift: the library screen's state: what the shelves are built from, View all, selecting, the alerts and keeping the shelves fresh
+- LibraryShelves.swift: everything under the sage band: active filters, the category row, Continue reading, the week and the shelves or the empty state
+- LibraryHeader.swift: the sage band: the greeting or section name with its count line, stats and settings, search, the sort and filter menu, Select and import
+- LibraryCategoryRow.swift: small book tiles that switch to a section or filter by a mood or tag
+- LibraryOptionsMenu.swift: the round menu that sorts, filters by tag and mood, hides warnings and spice and resets
 - LibraryActiveFilters.swift: the filters that are on as chips under the header, each removable, and Clear all
 - LibraryEmptyState.swift: what an empty library, section, search or filter says and does next
 - LibraryShortcuts.swift: hardware keyboard shortcuts for search, import and selecting
 - LibrarySearchField.swift: the search field with a clear button, keeps typing local and reports the text once typing pauses
-- ContinueReadingCard.swift: the book to pick up again, with its progress, the time left at its pace and a Resume button
+- ContinueReadingCard.swift: the book to pick up again, with its progress, the time left at its pace and a Resume button, and the other books in progress beside it
 - StatsSummaryCard.swift: the week at a glance under Continue reading (time, seven bars, streak, books this year), opens the stats
-- ShelfSection.swift: one shelf with its title, count and See all, a sideways row or a wrapping grid
+- ShelfSection.swift: one shelf with its title and count line, a sideways row with previous, next and View all, or a wrapping grid with a way back
 - BookCardView.swift: a cover with its title, author and status line, tap the cover to read and the title for details (either ticks while selecting), hold for select, details, finished, unread and delete
 - BookStatusLine.swift: progress while reading, "Finished" and the rating when done, "Unread"
 - BookCardActions.swift: what a book card can ask the library to do
 - RenameBookAlert.swift: the alert with a text field that renames a book
 - SelectionBar.swift: the bar with the count and the actions while selecting
+- SelectionBarHost.swift: shows the selection bar and its confirmations, reading the selection itself so a tick redraws only the bar and that card
 - SelectionMark.swift: the tick on a cover while selecting
+- BookSelectionMark.swift: a card's tick, reading the selection itself so a tick redraws the ticks, not the cards
+- BookSelectedTrait.swift: the modifier that tells VoiceOver a card is ticked, without redrawing the card
 - SectionRail.swift: round icon buttons that switch sections
 
 ### BookDetail
@@ -235,8 +242,9 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 - CardSurface.swift: the padded cream card and the small capsule action the book info and settings cards share
 - FlowLayout.swift: places chips in rows that wrap
 - TagChip.swift: a read-only outlined studio capsule for a tag, mood or warning
-- StudioSurface.swift: the studio outline width, the outlined paper card and the outlined capsule action of the book details screen
+- StudioSurface.swift: the studio outline width, the outlined paper card and the outlined capsule action
 - StudioLabel.swift: a small uppercase typewriter label, on a lilac marker when it heads a section
+- StudioCircleButton.swift: a round outlined studio icon button, filled with ink for the main action, and its face for menus
 - ReadingStatus+Style.swift: label, symbol and color of each reading status
 
 ## Folio/Preview

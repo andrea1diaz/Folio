@@ -6,7 +6,6 @@ struct LibraryView: View {
     @Binding var section: LibrarySection
 
     @Environment(\.modelContext) private var context
-    @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(ImportSession.self) private var importSession
     @Query(sort: \Book.addedAt, order: .reverse) private var books: [Book]
     @State private var searchText = ""
@@ -14,6 +13,12 @@ struct LibraryView: View {
     @State private var sort = LibrarySort.recommended
     @State private var filter = LibraryFilter()
     @State private var countLine = ""
+    @State private var greeting = ""
+    @State private var categories: [LibraryCategory] = []
+    @State private var alsoReading: [Book] = []
+    /// The row opened whole with "View all", nil for the usual shelves.
+    @State private var focusedShelf: String?
+    @State private var scroll = ScrollPosition(edge: .top)
     @State private var booksWithoutData = 0
     /// The books on screen, which "Select all" ticks.
     @State private var shownBookIDs: [UUID] = []
@@ -30,13 +35,12 @@ struct LibraryView: View {
     @State private var detailBook: Book?
     @State private var bookToDelete: Book?
     @State private var bookToRename: Book?
+    @State private var bookToMarkUnread: Book?
     @State private var finishedBook: FinishedBook?
     @State private var showsSettings = false
     @State private var showsStats = false
     @State private var notice: Notice?
     @State private var selection = LibrarySelection()
-    @State private var confirmsUnread = false
-    @State private var confirmsDelete = false
     @State private var saveTick = 0
     @FocusState private var isSearchFocused: Bool
     private let router = AppRouter.shared
@@ -48,7 +52,7 @@ struct LibraryView: View {
     }
 
     var body: some View {
-        shelvesView
+        refreshing(libraryScroll())
             .environment(selection)
             .fullScreenCover(item: $openedBook) { book in
                 ReaderView(book: book) { recap = $0.isWorthShowing ? $0 : nil }
@@ -80,16 +84,15 @@ struct LibraryView: View {
                 Text("This removes the book and its file from Folio. The original file is not touched.")
             }
             .confirmationDialog(
-                "Mark \(selection.count) books as unread?", isPresented: $confirmsUnread, titleVisibility: .visible
+                "Mark \(bookToMarkUnread?.title ?? "this book") as unread?", isPresented: unreadIsShown, titleVisibility: .visible
             ) {
-                Button("Mark unread", role: .destructive, action: markSelectedUnread)
+                Button("Mark unread", role: .destructive) {
+                    if let book = bookToMarkUnread { BookActions.setStatus(.unread, for: book, context: context) }
+                    bookToMarkUnread = nil
+                    refresh()
+                }
             } message: {
-                Text("Their progress and place in the book start over.")
-            }
-            .confirmationDialog("Delete \(selection.count) books?", isPresented: $confirmsDelete, titleVisibility: .visible) {
-                Button("Delete", role: .destructive, action: deleteSelected)
-            } message: {
-                Text("This removes the books and their files from Folio. The original files are not touched.")
+                Text("Its progress and place in the book start over.")
             }
             .renameAlert(for: $bookToRename, onRenamed: refresh)
             .alert("Import", isPresented: summaryIsShown) {
@@ -104,6 +107,11 @@ struct LibraryView: View {
             } message: {
                 Text($0.message)
             }
+    }
+
+    /// What rebuilds the shelves: saves, the section, sort, filter and search, and closing a book, its details or "View all".
+    private func refreshing(_ content: some View) -> some View {
+        content
             .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave)) { _ in saveTick += 1 }
             .task(id: saveTick) {
                 guard saveTick > 0 else { return }
@@ -115,61 +123,47 @@ struct LibraryView: View {
             .onChange(of: books.count) { refresh() }
             .onChange(of: section) {
                 selection.end()
-                rebuild()
+                showNewShelves()
             }
-            .onChange(of: sort) { rebuild() }
-            .onChange(of: filter) { rebuild() }
+            .onChange(of: sort) { showNewShelves() }
+            .onChange(of: filter) { showNewShelves() }
+            .onChange(of: focusedShelf) {
+                rebuild()
+                withAnimation { scroll.scrollTo(edge: .top) }
+            }
             .onChange(of: openedBook) {
                 if openedBook == nil { refresh() }
             }
             .onChange(of: detailBook) {
                 if detailBook == nil { refresh() }
             }
-            .onChange(of: searchText) { rebuild() }
+            .onChange(of: searchText) { showNewShelves() }
     }
 
-    private var shelvesView: some View {
-        let coverWidth: CGFloat = sizeClass == .regular ? 170 : 130
-        return ScrollView {
-            VStack(alignment: .leading, spacing: 28) {
+    /// The scrolling library with its import, drop and selection plumbing, split from `body` so it type-checks quickly.
+    private func libraryScroll() -> some View {
+        ScrollView {
+            VStack(spacing: 0) {
                 LibraryHeader(
-                    title: section.title, subtitle: section == .all ? countLine : "", searchText: $searchText,
+                    title: section == .all ? greeting : section.title, subtitle: countLine, searchText: $searchText,
                     isSearchFocused: $isSearchFocused, sort: $sort, filter: $filter, facts: facts, isImporting: importSession.isImporting,
-                    importBooks: { isPickingFiles = true }, showStats: { showsStats = true }, showSettings: { showsSettings = true },
-                    select: { selection.begin() })
-                if filter.isActive {
-                    LibraryActiveFilters(filter: $filter)
-                }
-                if filter.isActive, booksWithoutData > 0 {
-                    Text("No book data yet for ^[\(booksWithoutData) book](inflect: true). Tag and mood filters skip them, hide filters keep them.")
-                        .font(.footnote).foregroundStyle(Color.inkSoft)
-                }
-                if let continueBook {
-                    ContinueReadingCard(book: continueBook, timeLeft: continueTimeLeft) { openedBook = $0 }
-                }
-                if showsSummary {
-                    StatsSummaryCard(summary: summary) { showsStats = true }
-                }
-                if shelves.isEmpty {
-                    LibraryEmptyState(
-                        section: section, searchText: searchText, hasBooks: !books.isEmpty, hasFilters: filter.isActive,
-                        importBooks: { isPickingFiles = true }, clearFilters: { filter = LibraryFilter() })
-                } else {
-                    ForEach(shelves) { shelf in
-                        ShelfSection(
-                            shelf: shelf, coverWidth: coverWidth, actions: cardActions, ratings: facts.ratings,
-                            showsStatusLabel: section.status == nil || !searchText.isEmpty,
-                            seeAll: shelf.id == "recent" ? { sort = .added } : nil)
-                    }
-                }
+                    isSelecting: selection.isActive, importBooks: { isPickingFiles = true }, showStats: { showsStats = true },
+                    showSettings: { showsSettings = true }, toggleSelecting: { selection.isActive ? selection.end() : selection.begin() })
+                LibraryShelves(
+                    section: section, searchText: searchText, filter: $filter, categories: showsSummary ? categories : [],
+                    booksWithoutData: booksWithoutData, continueBook: continueBook, continueTimeLeft: continueTimeLeft, alsoReading: alsoReading,
+                    summary: showsSummary ? summary : nil, shelves: shelves, hasBooks: !books.isEmpty, isFocused: focusedShelf != nil,
+                    actions: cardActions, ratings: facts.ratings, chooseCategory: choose, showAllReading: { section = .reading },
+                    showStats: { showsStats = true }, importBooks: { isPickingFiles = true }, viewAll: { focusedShelf = $0 },
+                    back: { focusedShelf = nil })
             }
-            .padding(.horizontal, 24)
-            .padding(.vertical, 16)
         }
+        .scrollPosition($scroll)
         .scrollDismissesKeyboard(.interactively)
         .onChange(of: goal) { refresh() }
         .recapToast($recap)
-        .background(Color.pageCream)
+        .background(Color.studioCream)
+        .safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: 0).background(Color.studioSage) }
         .background {
             LibraryShortcuts(
                 focusSearch: { isSearchFocused = true }, importBooks: { isPickingFiles = true },
@@ -177,13 +171,7 @@ struct LibraryView: View {
                 endSelection: selection.isActive ? { selection.end() } : nil)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            if selection.isActive {
-                SelectionBar(
-                    count: selection.count, total: shownBookIDs.count, markFinished: markSelectedFinished,
-                    markUnread: { confirmsUnread = true }, delete: { confirmsDelete = true },
-                    toggleAll: { selection.count == shownBookIDs.count ? selection.clear() : selection.selectAll(shownBookIDs) },
-                    done: { selection.end() })
-            }
+            SelectionBarHost(shownBookIDs: shownBookIDs, markFinished: markSelectedFinished, markUnread: markSelectedUnread, delete: deleteSelected)
         }
         .fileImporter(isPresented: $isPickingFiles, allowedContentTypes: [.epub], allowsMultipleSelection: true) { result in
             guard case .success(let urls) = result else { return }
@@ -192,7 +180,7 @@ struct LibraryView: View {
         .overlay {
             if isDropTargeted {
                 RoundedRectangle(cornerRadius: CornerRadius.inner)
-                    .strokeBorder(Color.accentCoral, style: StrokeStyle(lineWidth: 3, dash: [10, 6]))
+                    .strokeBorder(Color.studioInk, style: StrokeStyle(lineWidth: 3, dash: [10, 6]))
                     .padding(8)
                     .allowsHitTesting(false)
             }
@@ -218,6 +206,10 @@ struct LibraryView: View {
         Binding(get: { bookToDelete != nil }, set: { if !$0 { bookToDelete = nil } })
     }
 
+    private var unreadIsShown: Binding<Bool> {
+        Binding(get: { bookToMarkUnread != nil }, set: { if !$0 { bookToMarkUnread = nil } })
+    }
+
     /// Opens the book a Siri or Shortcuts request named.
     private func openRoutedBook() {
         guard let id = router.bookToOpen else { return }
@@ -231,6 +223,11 @@ struct LibraryView: View {
             showDetails: { detailBook = $0 },
             rename: { bookToRename = $0 },
             setStatus: { status, book in
+                // Going back to unread loses the place in the book, so it asks first.
+                if status == .unread {
+                    bookToMarkUnread = book
+                    return
+                }
                 let session = BookActions.setStatus(status, for: book, context: context)
                 if status == .finished, let session { finishedBook = FinishedBook(session: session, title: book.title) }
                 refresh()
@@ -266,24 +263,55 @@ struct LibraryView: View {
         refresh()
     }
 
+    /// A section tile switches to it, a mood or tag tile filters by it.
+    private func choose(_ category: LibraryCategory) {
+        switch category.kind {
+        case .section(let chosen): section = chosen
+        case .mood(let mood): filter.moods.insert(mood)
+        case .tag(let tag): filter.tags.insert(tag)
+        }
+    }
+
+    /// After a section, sort, filter or search change: closes a View all row, which rebuilds through its own change, or
+    /// rebuilds now, and goes back to the top.
+    private func showNewShelves() {
+        if focusedShelf == nil { rebuild() } else { focusedShelf = nil }
+        withAnimation { scroll.scrollTo(edge: .top) }
+    }
+
     /// Reloads what the shelves lean on, then rebuilds them. Search, sort and filter changes only rebuild.
     private func refresh() {
         facts = LibraryFacts.load(context: context)
         booksWithoutData = books.count { !facts.lookedUp.contains($0.id) }
-        let reading = books.count { $0.status == .reading }
-        countLine = "\(books.count) \(books.count == 1 ? "book" : "books")" + (reading > 0 ? ", \(reading) reading" : "")
         summary = HomeStats.summary(goal: goal, context: context)
+        categories = LibraryCategory.make(books: books, facts: facts)
+        greeting = LibraryGreeting.text(for: .now)
         rebuild()
     }
 
     private func rebuild() {
-        let isPlain = section == .all && searchText.isEmpty && sort == .recommended && !filter.isActive
+        if let status = section.status {
+            countLine = LibraryGreeting.countLine(books: books.count { $0.status == status })
+        } else {
+            countLine = LibraryGreeting.countLine(
+                books: books.count, reading: books.count { $0.status == .reading }, streak: summary.streak.current)
+        }
+        let isPlain = section == .all && searchText.isEmpty && sort == .recommended && !filter.isActive && focusedShelf == nil
         continueBook = isPlain ? BookLookup.current(context: context) : nil
         continueTimeLeft = HomeStats.timeLeft(for: continueBook, context: context)
+        alsoReading = continueBook == nil ? [] : BookShelf.alsoReading(from: books, featured: continueBook)
         showsSummary = isPlain && !books.isEmpty
         shelves = BookShelf.make(
-            from: books, section: section, search: searchText, sort: sort, filter: filter, facts: facts, featured: continueBook)
+            from: books, section: section, search: searchText, sort: sort, filter: filter, facts: facts, featured: continueBook,
+            focus: focusedShelf)
+        // The row opened with View all can empty out, such as Finished after its last book is marked unread.
+        if focusedShelf != nil, shelves.isEmpty {
+            self.focusedShelf = nil
+            return
+        }
         shownBookIDs = Array(Set(shelves.flatMap(\.books).map(\.id)))
+        // A search or filter can hide ticked books, which must not be marked or deleted out of sight.
+        selection.keep(shownBookIDs)
     }
 }
 

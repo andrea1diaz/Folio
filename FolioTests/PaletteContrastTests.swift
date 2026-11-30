@@ -89,6 +89,10 @@ struct PaletteContrastTests {
         }
         let marker = contrast(.studioInk, .studioLilac, style)
         #expect(marker >= 4.5, "ink on lilac: \(marker)")
+        let sky = contrast(.studioInk, .studioSky, style)
+        #expect(sky >= 4.5, "ink on sky: \(sky)")
+        let filled = contrast(.studioCream, .studioInk, style)
+        #expect(filled >= 4.5, "cream on ink: \(filled)")
     }
 
     @Test(arguments: appearances)

@@ -102,6 +102,17 @@
             return StatsSummary.make(days: days, finishedAt: [date(daysAgo: 3), date(daysAgo: 40), date(daysAgo: 75)], goal: 20)
         }
 
+        /// The library's category row: sections, then moods and tags.
+        static let categories = [
+            LibraryCategory(kind: .section(.reading), count: 2),
+            LibraryCategory(kind: .section(.unread), count: 3),
+            LibraryCategory(kind: .section(.finished), count: 1),
+            LibraryCategory(kind: .mood("adventurous"), count: 3),
+            LibraryCategory(kind: .mood("dark"), count: 2),
+            LibraryCategory(kind: .tag("fantasy"), count: 4),
+            LibraryCategory(kind: .tag("romance"), count: 2),
+        ]
+
         /// The week card before anything was read.
         static var emptySummary: StatsSummary {
             StatsSummary.make(days: [], finishedAt: [], goal: 0)

@@ -1,7 +1,8 @@
 import Foundation
 import Observation
 
-/// The books ticked while the library is in select mode. Cards read it only while it is active, so ticking one redraws that card.
+/// The books ticked while the library is in select mode. Cards read it through small views for the tick and its trait, so
+/// ticking one redraws those and the bar, not the cards.
 @Observable
 final class LibrarySelection {
     private(set) var isActive = false
@@ -23,6 +24,12 @@ final class LibrarySelection {
 
     func selectAll(_ all: [UUID]) {
         ids = Set(all)
+    }
+
+    /// Unticks the books that are no longer shown.
+    func keep(_ shown: [UUID]) {
+        let kept = ids.intersection(shown)
+        if kept != ids { ids = kept }
     }
 
     func clear() {

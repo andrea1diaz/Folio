@@ -1,11 +1,10 @@
 import SwiftUI
 
-/// The round menu next to search: how the library is sorted, which tags, moods, warnings and spice narrow it, and selecting books.
+/// The round menu next to search: how the library is sorted and which tags, moods, warnings and spice narrow it.
 struct LibraryOptionsMenu: View {
     @Binding var sort: LibrarySort
     @Binding var filter: LibraryFilter
     let facts: LibraryFacts
-    let select: () -> Void
 
     var body: some View {
         let isOn = sort != .recommended || filter.isActive
@@ -29,19 +28,8 @@ struct LibraryOptionsMenu: View {
                     filter = LibraryFilter()
                 }
             }
-            Divider()
-            Button("Select books", systemImage: "checkmark.circle", action: select)
         } label: {
-            Image(systemName: "slider.horizontal.3")
-                .font(.title3.weight(.semibold))
-                .foregroundStyle(Color.ink)
-                .frame(width: 48, height: 48)
-                .background(Color.cardCream, in: Circle())
-                .overlay(alignment: .topTrailing) {
-                    if isOn {
-                        Circle().fill(Color.accentCoral).frame(width: 12, height: 12).padding(6).accessibilityHidden(true)
-                    }
-                }
+            StudioCircleLabel(systemImage: "slider.horizontal.3", isFilled: isOn)
         }
         .accessibilityLabel("Sort and filter")
         .accessibilityValue(filter.spokenValue(sort: sort))
@@ -85,11 +73,11 @@ struct LibraryOptionsMenu: View {
 
         var body: some View {
             HStack(spacing: 24) {
-                LibraryOptionsMenu(sort: $sort, filter: $filter, facts: .preview, select: {})
-                LibraryOptionsMenu(sort: .constant(.title), filter: .constant(LibraryFilter(tags: ["fantasy"])), facts: .preview, select: {})
+                LibraryOptionsMenu(sort: $sort, filter: $filter, facts: .preview)
+                LibraryOptionsMenu(sort: .constant(.title), filter: .constant(LibraryFilter(tags: ["fantasy"])), facts: .preview)
             }
             .padding()
-            .background(Color.pageCream)
+            .background(Color.studioSage)
         }
     }
 

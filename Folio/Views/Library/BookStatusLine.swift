@@ -12,7 +12,7 @@ struct BookStatusLine: View {
         switch status {
         case .reading:
             VStack(alignment: .leading, spacing: 4) {
-                ProgressView(value: progress).tint(Color.statusReading)
+                ProgressView(value: progress).tint(Color.studioGold)
                 Label {
                     Text(showsLabel ? "Reading \(percent)" : percent)
                 } icon: {
@@ -20,14 +20,14 @@ struct BookStatusLine: View {
                 }
                 .labelStyle(.titleAndIcon)
                 .font(.chip)
-                .foregroundStyle(Color.inkSoft)
+                .foregroundStyle(Color.studioInkSoft)
             }
         case .finished:
             FlowLayout(spacing: 8) {
                 if showsLabel { label }
                 if let stars {
                     Label(stars.formatted(.number.precision(.fractionLength(0...1))), systemImage: "star.fill")
-                        .font(.chip).foregroundStyle(Color.inkSoft)
+                        .font(.chip).foregroundStyle(Color.studioInkSoft)
                 }
             }
         case .unread:
@@ -44,7 +44,7 @@ struct BookStatusLine: View {
             Image(systemName: status.symbol).foregroundStyle(status.color)
         }
         .font(.chip)
-        .foregroundStyle(Color.inkSoft)
+        .foregroundStyle(Color.studioInkSoft)
     }
 
     /// What VoiceOver adds to the card's sentence.
@@ -69,7 +69,7 @@ struct BookStatusLine: View {
         }
         .frame(width: 170)
         .padding()
-        .background(Color.pageCream)
+        .background(Color.studioCream)
     }
 
     #Preview("Dark, largest text") {
@@ -79,7 +79,7 @@ struct BookStatusLine: View {
         }
         .frame(width: 170)
         .padding()
-        .background(Color.pageCream)
+        .background(Color.studioCream)
         .preferredColorScheme(.dark)
         .dynamicTypeSize(.accessibility3)
     }

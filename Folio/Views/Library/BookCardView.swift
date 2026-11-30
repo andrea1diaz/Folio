@@ -21,7 +21,7 @@ struct BookCardView: View {
                     accentRGB: book.accentRGB, showsRibbon: book.status == .reading, width: width
                 )
                 .overlay(alignment: .topLeading) {
-                    if selection.isActive { SelectionMark(isSelected: selection.contains(book.id)).padding(8) }
+                    BookSelectionMark(bookID: book.id)
                 }
             }
             .buttonStyle(.plain)
@@ -29,8 +29,8 @@ struct BookCardView: View {
                 tap(actions.showDetails)
             } label: {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(book.title).font(.rowTitle).foregroundStyle(Color.ink).lineLimit(2).multilineTextAlignment(.leading)
-                    Text(book.authorLine).font(.footnote).foregroundStyle(Color.inkSoft).lineLimit(1)
+                    Text(book.title).font(.studioRowTitle).foregroundStyle(Color.studioInk).lineLimit(2).multilineTextAlignment(.leading)
+                    Text(book.authorLine).font(.studioRowByline).foregroundStyle(Color.studioInkSoft).lineLimit(1)
                     BookStatusLine(status: book.status, progress: book.progress, stars: stars, showsLabel: showsStatusLabel)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -58,7 +58,7 @@ struct BookCardView: View {
             "\(book.title), by \(book.authorLine), \(BookStatusLine.spokenText(status: book.status, progress: book.progress, stars: stars))"
         )
         .accessibilityHint(selection.isActive ? "Selects the book" : "Opens the book")
-        .accessibilityAddTraits(selection.isActive && selection.contains(book.id) ? .isSelected : [])
+        .modifier(BookSelectedTrait(bookID: book.id))
         .accessibilityAction(named: "Details") { actions.showDetails(book) }
         .accessibilityAction(named: "Rename") { actions.rename(book) }
         .accessibilityAction(named: book.status == .finished ? "Mark as unread" : "Mark as finished") {
@@ -84,7 +84,8 @@ struct BookCardView: View {
             }
             .padding()
         }
-        .background(Color.pageCream)
+        .background(Color.studioCream)
+        .previewEnvironment()
     }
 
     #Preview("Dark, largest text") {
@@ -94,7 +95,8 @@ struct BookCardView: View {
             BookCardView(book: books[2], width: 150, actions: .preview, stars: 4.5)
         }
         .padding()
-        .background(Color.pageCream)
+        .background(Color.studioCream)
+        .previewEnvironment()
         .preferredColorScheme(.dark)
         .dynamicTypeSize(.accessibility3)
     }

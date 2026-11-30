@@ -14,7 +14,7 @@ extension Font {
     /// The label of a filled capsule button.
     static let capsuleButton = Font.system(.subheadline, design: .rounded, weight: .semibold)
 
-    // MARK: - Studio, the book details screen
+    // MARK: - Studio, the book details and library screens
     /// The book's title, a serif display.
     static let studioTitle = Font.system(.largeTitle, design: .serif)
     /// Section headings such as "Synopsis".
@@ -23,6 +23,10 @@ extension Font {
     static let studioNumber = Font.system(.title3, design: .serif)
     /// The author line under the title.
     static let studioByline = Font.system(.body, design: .serif).italic()
+    /// A book's title under its cover in the library.
+    static let studioRowTitle = Font.system(.subheadline, design: .serif, weight: .semibold)
+    /// The author under a cover in the library.
+    static let studioRowByline = Font.system(.footnote, design: .serif).italic()
     /// Small uppercase typewriter labels, used through `StudioLabel`.
     static let studioLabel = Font.system(.caption, design: .monospaced)
 }
