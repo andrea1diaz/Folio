@@ -7,19 +7,40 @@ struct BookShelf: Identifiable {
     let title: String?
     let books: [Book]
     let isGrid: Bool
-    /// True when the shelf is cut short and there are more books to see.
-    var hasMore = false
+    /// How many books the shelf holds in all, more than `books` when a row is cut short.
+    var total: Int
+    /// A line under the title saying what puts a book on this shelf.
+    var note: String?
+
+    init(id: String, title: String?, books: [Book], isGrid: Bool, total: Int? = nil, note: String? = nil) {
+        self.id = id
+        self.title = title
+        self.books = books
+        self.isGrid = isGrid
+        self.total = total ?? books.count
+        self.note = note
+    }
 
     var count: Int { books.count }
+    /// True when the shelf is cut short and there are more books to see.
+    var hasMore: Bool { total > books.count }
 
-    private static let recentLimit = 12
+    /// "12 books", after what puts a book on the shelf when it says.
+    var countLine: String {
+        let count = "\(total) \(total == 1 ? "book" : "books")"
+        return note.map { "\($0), \(count)" } ?? count
+    }
 
-    /// The shelves for a section, a search, a sort and a filter. The whole library with none of those shows
-    /// "Currently reading", "Recently added" and "Finished" as rows, everything else one grid.
-    /// `featured` is a book the screen already shows above, so the reading row leaves it out.
+    private static let rowLimit = 12
+    private static let newDays = 14
+
+    /// The shelves for a section, a search, a sort and a filter. The whole library with none of those shows "New",
+    /// "Recently added" and "Finished" as rows, everything else one grid. `featured` is the book the screen shows above
+    /// the shelves with the other books in progress, so the reading row only shows when there is none. `focus` is the
+    /// id of a row opened whole, shown as a grid with its title.
     static func make(
         from books: [Book], section: LibrarySection, search: String, sort: LibrarySort = .recommended, filter: LibraryFilter = LibraryFilter(),
-        facts: LibraryFacts = .empty, featured: Book? = nil
+        facts: LibraryFacts = .empty, featured: Book? = nil, focus: String? = nil, now: Date = .now, calendar: Calendar = .current
     ) -> [BookShelf] {
         let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
         let matching = books.filter {
@@ -27,7 +48,13 @@ struct BookShelf: Identifiable {
         }
 
         if query.isEmpty, sort == .recommended, !filter.isActive, section.status == nil {
-            return rows(from: matching, featuredID: featured?.id)
+            let rows = rows(from: matching, featuredID: featured?.id, now: now, calendar: calendar)
+            if let focus {
+                return rows.filter { $0.id == focus }.map { BookShelf(id: $0.id, title: $0.title, books: $0.books, isGrid: true, note: $0.note) }
+            }
+            return rows.map { row in
+                BookShelf(id: row.id, title: row.title, books: Array(row.books.prefix(rowLimit)), isGrid: false, total: row.books.count, note: row.note)
+            }
         }
         guard !matching.isEmpty else { return [] }
 
@@ -36,16 +63,25 @@ struct BookShelf: Identifiable {
         return [BookShelf(id: query.isEmpty ? section.id : "results", title: title, books: sorted(matching, by: order, facts: facts), isGrid: true)]
     }
 
-    private static func rows(from books: [Book], featuredID: UUID?) -> [BookShelf] {
+    /// The other books in progress, last opened first, for the strip under the featured book.
+    static func alsoReading(from books: [Book], featured: Book?) -> [Book] {
+        sorted(books.filter { $0.status == .reading && $0.id != featured?.id }, by: .lastOpened, facts: .empty)
+    }
+
+    /// Every row whole, the ones with no books left out. "Recently added" is left out too when "New" already holds what it would show.
+    private static func rows(from books: [Book], featuredID: UUID?, now: Date, calendar: Calendar) -> [BookShelf] {
         let newestFirst = sorted(books, by: .added, facts: .empty)
-        let reading = sorted(books.filter { $0.status == .reading && $0.id != featuredID }, by: .lastOpened, facts: .empty)
-        let rows = [
-            BookShelf(id: "reading", title: "Currently reading", books: reading, isGrid: false),
-            BookShelf(
-                id: "recent", title: "Recently added", books: Array(newestFirst.prefix(recentLimit)), isGrid: false,
-                hasMore: newestFirst.count > recentLimit),
-            BookShelf(id: "finished", title: "Finished", books: newestFirst.filter { $0.status == .finished }, isGrid: false),
-        ]
+        let cutoff = calendar.date(byAdding: .day, value: -newDays, to: now) ?? now
+        let new = newestFirst.filter { $0.addedAt >= cutoff }
+        let newIDs = Set(new.map(\.id))
+        let recentRepeatsNew = newestFirst.prefix(rowLimit).allSatisfy { newIDs.contains($0.id) }
+        var rows: [BookShelf] = []
+        if featuredID == nil {
+            rows.append(BookShelf(id: "reading", title: "Currently reading", books: alsoReading(from: books, featured: nil), isGrid: false))
+        }
+        rows.append(BookShelf(id: "new", title: "New", books: new, isGrid: false, note: "Added in the last two weeks"))
+        if !recentRepeatsNew { rows.append(BookShelf(id: "recent", title: "Recently added", books: newestFirst, isGrid: false)) }
+        rows.append(BookShelf(id: "finished", title: "Finished", books: newestFirst.filter { $0.status == .finished }, isGrid: false))
         return rows.filter { !$0.books.isEmpty }
     }
 

@@ -20,7 +20,7 @@ struct LibraryEmptyState: View {
             } description: {
                 Text("Try fewer filters.")
             } actions: {
-                Button("Clear filters", action: clearFilters).cardPillLabel()
+                Button("Clear filters", action: clearFilters).buttonStyle(.plain).studioPillLabel()
             }
         } else {
             ContentUnavailableView(sectionTitle, systemImage: section.symbol, description: Text(sectionHint))
@@ -47,16 +47,11 @@ struct LibraryEmptyState: View {
 
     private var emptyLibrary: some View {
         VStack(spacing: 16) {
-            Image(systemName: "books.vertical").font(.largeTitle).foregroundStyle(Color.inkSoft)
-            Text("No books yet").font(.cardTitle).foregroundStyle(Color.ink)
+            Image(systemName: "books.vertical").font(.largeTitle).foregroundStyle(Color.studioInkSoft)
+            Text("No books yet").font(.studioHeading).foregroundStyle(Color.studioInk)
             Text("Import EPUB files from the Files app, or open one in Folio from the share sheet.")
-                .font(.subheadline).foregroundStyle(Color.inkSoft).multilineTextAlignment(.center)
-            Button("Import books", action: importBooks)
-                .font(.capsuleButton)
-                .foregroundStyle(Color.onAccent)
-                .padding(.horizontal, 24)
-                .frame(minHeight: 48)
-                .background(Color.accentCoral, in: Capsule())
+                .font(.subheadline).foregroundStyle(Color.studioInkSoft).multilineTextAlignment(.center)
+            Button("Import books", action: importBooks).buttonStyle(.plain).studioPillLabel(filled: true)
         }
         .frame(maxWidth: .infinity)
         .padding(.top, 48)
@@ -70,22 +65,22 @@ struct LibraryEmptyState: View {
             LibraryEmptyState(section: .finished, searchText: "", hasBooks: true, importBooks: {})
             LibraryEmptyState(section: .all, searchText: "dragon", hasBooks: true, importBooks: {})
         }
-        .background(Color.pageCream)
+        .background(Color.studioCream)
     }
 
     #Preview("Filters") {
         LibraryEmptyState(section: .all, searchText: "", hasBooks: true, hasFilters: true, importBooks: {})
-            .background(Color.pageCream)
+            .background(Color.studioCream)
     }
 
     #Preview("Empty library") {
         LibraryEmptyState(section: .all, searchText: "", hasBooks: false, importBooks: {})
-            .background(Color.pageCream)
+            .background(Color.studioCream)
     }
 
     #Preview("Dark, largest text") {
         LibraryEmptyState(section: .unread, searchText: "", hasBooks: true, importBooks: {})
-            .background(Color.pageCream)
+            .background(Color.studioCream)
             .preferredColorScheme(.dark)
             .dynamicTypeSize(.accessibility3)
     }

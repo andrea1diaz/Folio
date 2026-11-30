@@ -13,22 +13,22 @@ struct BookShelfTests {
     }
 
     @Test func theWholeLibraryShowsRowsAndSkipsEmptyOnes() {
-        let books = [book("A", status: .reading), book("B"), book("C", status: .finished)]
+        let books = [book("A", status: .reading), book("B", daysAgo: 30), book("C", status: .finished, daysAgo: 40)]
 
         let shelves = BookShelf.make(from: books, section: .all, search: "")
 
-        #expect(shelves.map(\.title) == ["Currently reading", "Recently added", "Finished"])
+        #expect(shelves.map(\.title) == ["Currently reading", "New", "Recently added", "Finished"])
         #expect(shelves.allSatisfy { !$0.isGrid })
     }
 
     @Test func noFinishedBooksMeansNoFinishedRow() {
         let shelves = BookShelf.make(from: [book("A"), book("B", status: .reading)], section: .all, search: "")
 
-        #expect(shelves.map(\.title) == ["Currently reading", "Recently added"])
+        #expect(shelves.map(\.title) == ["Currently reading", "New"])
     }
 
     @Test func recentlyAddedIsNewestFirstAndCapped() {
-        let books = (0..<20).map { book("Book \($0)", daysAgo: $0) }
+        let books = (0..<20).map { book("Book \($0)", daysAgo: $0 * 2) }
 
         let recent = BookShelf.make(from: books, section: .all, search: "").first { $0.id == "recent" }
 
@@ -86,22 +86,70 @@ struct BookShelfTests {
         #expect(shelf?.books.map(\.title) == ["Newer", "Older"])
     }
 
-    @Test func theFeaturedBookLeavesTheReadingRow() {
+    @Test func aFeaturedBookMovesTheOtherReadingBooksBesideIt() {
         let featured = book("Featured", status: .reading)
-        let other = book("Other", status: .reading, daysAgo: 1)
+        let older = book("Older", status: .reading, daysAgo: 1)
+        let newer = book("Newer", status: .reading, daysAgo: 2)
+        newer.lastOpenedAt = .now
+        let books = [featured, older, newer]
 
-        let row = BookShelf.make(from: [featured, other], section: .all, search: "", featured: featured).first { $0.id == "reading" }
+        let shelves = BookShelf.make(from: books, section: .all, search: "", featured: featured)
 
-        #expect(row?.books.map(\.title) == ["Other"])
-        #expect(BookShelf.make(from: [featured], section: .all, search: "", featured: featured).first { $0.id == "reading" } == nil)
+        #expect(shelves.first { $0.id == "reading" } == nil)
+        #expect(BookShelf.alsoReading(from: books, featured: featured).map(\.title) == ["Newer", "Older"])
     }
 
-    @Test func seeAllIsOfferedOnlyPastTheRecentLimit() {
+    @Test func viewAllIsOfferedOnlyPastTheRowLimit() {
         let few = (0..<12).map { book("Book \($0)", daysAgo: $0) }
         let many = (0..<13).map { book("Book \($0)", daysAgo: $0) }
 
-        #expect(BookShelf.make(from: few, section: .all, search: "").first { $0.id == "recent" }?.hasMore == false)
-        #expect(BookShelf.make(from: many, section: .all, search: "").first { $0.id == "recent" }?.hasMore == true)
+        #expect(BookShelf.make(from: few, section: .all, search: "").first { $0.id == "new" }?.hasMore == false)
+        let new = BookShelf.make(from: many, section: .all, search: "").first { $0.id == "new" }
+        #expect(new?.hasMore == true)
+        #expect(new?.total == 13)
+        #expect(new?.count == 12)
+        #expect(new?.countLine == "Added in the last two weeks, 13 books")
+    }
+
+    @Test func newHoldsTheBooksAddedInTheLastTwoWeeks() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC") ?? .gmt
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let inside = Book(title: "Inside")
+        inside.addedAt = now.addingTimeInterval(-14 * 86_400)
+        let outside = Book(title: "Outside")
+        outside.addedAt = now.addingTimeInterval(-14 * 86_400 - 60)
+
+        let new = BookShelf.make(from: [inside, outside], section: .all, search: "", now: now, calendar: calendar).first { $0.id == "new" }
+
+        #expect(new?.books.map(\.title) == ["Inside"])
+    }
+
+    @Test func recentlyAddedIsSkippedWhenNewAlreadyShowsItsBooks() {
+        let books = (0..<5).map { book("Book \($0)", daysAgo: $0) }
+
+        let shelves = BookShelf.make(from: books, section: .all, search: "")
+
+        #expect(shelves.map(\.id) == ["new"])
+    }
+
+    @Test func aFocusedRowShowsWholeAsATitledGrid() {
+        let books = (0..<20).map { book("Book \($0)", daysAgo: 20 + $0) }
+
+        let shelves = BookShelf.make(from: books, section: .all, search: "", focus: "recent")
+
+        #expect(shelves.count == 1)
+        #expect(shelves[0].title == "Recently added")
+        #expect(shelves[0].isGrid)
+        #expect(shelves[0].count == 20)
+        #expect(!shelves[0].hasMore)
+    }
+
+    @Test func aFocusedRowThatEmptiedOutGivesNoShelves() {
+        let books = [book("Read", status: .finished, daysAgo: 30)]
+        books[0].status = .unread
+
+        #expect(BookShelf.make(from: books, section: .all, search: "", focus: "finished").isEmpty)
     }
 
     @Test func aSortTurnsTheLibraryIntoOneTitledGrid() {

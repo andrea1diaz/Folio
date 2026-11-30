@@ -61,18 +61,24 @@ Shape: `CornerRadius` inner 12 and small 8 today (add card 20 and row 16 when a 
 
 ## Library details
 
-- **Book card**: cover, title, author, then the status line (a progress bar and percent while reading, an icon and word for finished or unread, a star and number for the rating). Inside a section that is one status the word is left out
-- **Continue reading card**: flat `cardCream`, the cover, title, progress and a coral Resume capsule. It is not a hero, the stats card stays the one gradient
-- **This week card**: flat `cardCream` under Continue reading, only in the plain library view. "This week" and a chevron, the week's time in `cardTitle`, the streak with a flame and the year's books (or "8 of 20") as labels with icons, seven `accentCoral` capsule bars at most 360 pt wide in all, empty days a thin `inkSoft` dash, "Today" named in words. Stacks at accessibility sizes. The whole card is one button
+The library is on the studio look (below).
+
+- **Sage band**: at the top of the content column, beside the rail, with `CornerRadius.sheet` bottom corners and an outlined bottom edge. The greeting for the time of day (or the section's name) in `studioTitle`, the count line ("12 books, 2 reading, 4 day streak") as a `StudioLabel`, round outlined stats and settings buttons, then the outlined search capsule, the round filter button (filled with ink while a sort or filter is on), a Select capsule (Done while selecting, sage filled) and an ink filled round import button. The top safe area is sage too
+- **Category row**: 52 by 64 pt book tiles with a spine line, `studioSage` for sections, `studioLilac` for moods, `studioSky` (pastel blue) for tags, the name and count in typewriter under each. Only in the plain library view
+- **Book card**: cover, serif title (`studioRowTitle`), italic serif author (`studioRowByline`), then the status line (a `studioGold` progress bar and percent while reading, an icon and word for finished or unread, a star and number for the rating). Inside a section that is one status the word is left out
+- **Continue reading card**: an outlined `studioPaper` card with a marked "Continue reading" label, the cover, serif title, red "by author", a gold progress line, the percent and time left, and a sage Resume capsule. Under a rule, up to three small covers of the other books in progress, with View all past three
+- **This week card**: an outlined `studioPaper` card under Continue reading, only in the plain library view. A marked "This week" label and a chevron, the week's time in `studioHeading`, the streak with a flame and the year's books (or "8 of 20") as labels with icons, seven `studioInk` capsule bars at most 360 pt wide in all, empty days a thin `studioInkSoft` dash, "Today" named in words. Stacks at accessibility sizes. The whole card is one button
+- **Shelves**: a serif `studioHeading` title over a count line, and on rows round previous and next buttons and a View all capsule when the row doesn't fit. View all opens the row as a grid with its title and a "Back to library" capsule. Rows are New (the last two weeks), Recently added (left out when New already shows it) and Finished, with Currently reading only when there is no Continue card
 - **Goal ring**: on the stats hero only, an `accentCoral` arc on a `fieldCream` track, always beside the words "of 20" or "Goal reached"
-- **Selecting**: a coral check on a covered ring in the cover's corner, and a `cardCream` bar along the bottom with capsule actions
+- **Rail**: `studioPaper` with an ink edge, the chosen section on a sage circle with an outline
+- **Selecting**: an ink check on a cream ring in the cover's corner, and a `studioPaper` bar along the bottom with an ink top edge and outlined capsule actions
 
-## Studio look (book details)
+## Studio look (book details and library)
 
-A second direction taken from a book page reference (cover on a colored band, a rounded sheet rising under it, outlined capsule buttons) and a studio website reference (sage and cream, thin dark brown outlines, small uppercase typewriter labels on a marker, serif display). The book details screen uses it, other screens move to it one at a time.
+A second direction taken from a book page reference (cover on a colored band, a rounded sheet rising under it, outlined capsule buttons) and a studio website reference (sage and cream, thin dark brown outlines, small uppercase typewriter labels on a marker, serif display). The book details and library screens use it, other screens move to it one at a time.
 
-- **Colors**: `studioSage` (band, main button, leading chip), `studioCream` (the sheet), `studioPaper` (outlined cards), `studioInk` and `studioInkSoft` (text and outlines), `studioRed` (the author line), `studioGold` (rating stars), `studioLilac` (the marker behind a section label). Each has a dark value and a contrast test. Red never sits on sage
-- **Outlines**: 1.5 pt `studioInk` around cards, buttons and the strip, 1 pt around chips (`StudioStroke`, `studioCard()`, `studioPillLabel()`)
-- **Type**: serif `studioTitle`, `studioHeading`, `studioNumber` and the italic `studioByline`, typewriter `studioLabel` in uppercase through `StudioLabel`. All text styles, so Dynamic Type scales them
+- **Colors**: `studioSage` (band, main button, leading chip), `studioCream` (the sheet), `studioPaper` (outlined cards), `studioInk` and `studioInkSoft` (text and outlines), `studioRed` (the author line), `studioGold` (rating stars), `studioLilac` (the marker behind a section label, mood tiles), `studioSky` (tag tiles). Each has a dark value and a contrast test. Red never sits on sage
+- **Outlines**: 1.5 pt `studioInk` around cards, buttons and the strip, 1 pt around chips (`StudioStroke`, `studioCard()`, `studioPillLabel()`, `StudioCircleButton`). The main round button is filled with ink and its icon in cream
+- **Type**: serif `studioTitle`, `studioHeading`, `studioNumber`, `studioRowTitle` and the italic `studioByline` and `studioRowByline`, typewriter `studioLabel` in uppercase through `StudioLabel`. All text styles, so Dynamic Type scales them
 - **Layout**: a 170 pt sage band with the 150 pt cover overlapping a cream sheet with `CornerRadius.sheet` top corners and an outlined top edge, content capped at 560 pt. Category line, title, "by author", rating line, status pill with place, two outlined capsules side by side (stacked when they don't fit), a divider, then Synopsis, Your reading, Your review, Book info and Details
 - **Status stays separate**: the status pill keeps its icon and word, so sage is never read as "finished"

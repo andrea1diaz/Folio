@@ -43,6 +43,20 @@ struct LibrarySelectionTests {
         #expect(selection.isActive)
     }
 
+    @Test func keepingUnticksHiddenBooksAndStaysActive() {
+        let selection = LibrarySelection()
+        let shown = UUID()
+        let hidden = UUID()
+        selection.begin(with: shown)
+        selection.toggle(hidden)
+
+        selection.keep([shown])
+
+        #expect(selection.isActive)
+        #expect(selection.contains(shown))
+        #expect(!selection.contains(hidden))
+    }
+
     @Test func endingForgetsTheSelection() {
         let selection = LibrarySelection()
         selection.begin(with: UUID())

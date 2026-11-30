@@ -10,9 +10,9 @@ struct LibrarySearchField: View {
 
     var body: some View {
         HStack {
-            Image(systemName: "magnifyingglass").foregroundStyle(Color.inkSoft)
+            Image(systemName: "magnifyingglass").foregroundStyle(Color.studioInkSoft)
             TextField("Search for books", text: $text)
-                .foregroundStyle(Color.ink)
+                .foregroundStyle(Color.studioInk)
                 .autocorrectionDisabled()
                 .submitLabel(.search)
                 .focused(isFocused)
@@ -22,7 +22,7 @@ struct LibrarySearchField: View {
                     settledText = ""
                 } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(Color.inkSoft)
+                        .foregroundStyle(Color.studioInkSoft)
                         .frame(width: 44, height: 44)
                 }
                 .accessibilityLabel("Clear search")
@@ -30,8 +30,9 @@ struct LibrarySearchField: View {
         }
         .padding(.leading, 16)
         .padding(.trailing, text.isEmpty ? 16 : 0)
-        .frame(minHeight: 48)
-        .background(Color.cardCream, in: Capsule())
+        .frame(minHeight: 44)
+        .background(Color.studioCream, in: Capsule())
+        .overlay(Capsule().strokeBorder(Color.studioInk, lineWidth: StudioStroke.width))
         .task(id: text) {
             guard text != settledText else { return }
             try? await Task.sleep(for: .milliseconds(250))
@@ -48,7 +49,7 @@ struct LibrarySearchField: View {
         var body: some View {
             LibrarySearchField(settledText: .constant(""), isFocused: $isFocused)
                 .padding()
-                .background(Color.pageCream)
+                .background(Color.studioSage)
         }
     }
 

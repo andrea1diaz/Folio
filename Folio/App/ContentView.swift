@@ -18,7 +18,7 @@ struct ContentView: View {
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     if !isRegular { SectionRail(selection: $section, isVertical: false) }
                 }
-                .background(Color.pageCream.ignoresSafeArea())
+                .background(Color.studioCream.ignoresSafeArea())
                 .toolbar(.hidden, for: .navigationBar)
         }
         .environment(importSession)

@@ -12,7 +12,7 @@ struct LibraryActiveFilters: View {
             ForEach(filter.hiddenSpice.sorted(), id: \.self) { chip("Hiding \($0)", in: \.hiddenSpice, value: $0) }
             Button("Clear all") { filter = LibraryFilter() }
                 .font(.chip)
-                .foregroundStyle(Color.ink)
+                .foregroundStyle(Color.studioInk)
                 .padding(.horizontal, 12)
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
@@ -31,10 +31,11 @@ struct LibraryActiveFilters: View {
                 Image(systemName: "xmark").font(.caption.weight(.semibold)).accessibilityHidden(true)
             }
             .font(.chip)
-            .foregroundStyle(Color.ink)
+            .foregroundStyle(Color.studioInk)
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
-            .background(Color.cardCream, in: Capsule())
+            .background(Color.studioPaper, in: Capsule())
+            .overlay(Capsule().strokeBorder(Color.studioInk, lineWidth: 1))
             .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
@@ -48,7 +49,7 @@ struct LibraryActiveFilters: View {
         @State private var filter = LibraryFilter(tags: ["fantasy"], moods: ["dark"], hiddenWarnings: ["death"], hiddenSpice: ["spicy"])
 
         var body: some View {
-            LibraryActiveFilters(filter: $filter).padding().background(Color.pageCream)
+            LibraryActiveFilters(filter: $filter).padding().background(Color.studioCream)
         }
     }
 
