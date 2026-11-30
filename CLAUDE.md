@@ -59,7 +59,7 @@ The store is versioned (`Models/Schema/`). The latest `SchemaVn` names the live 
 
 ## Privacy
 
-Local-first. The private comment, highlights and comments never leave the device, except in a Markdown export the person chooses to share. Only an ISBN goes to a book data source, each time a book's details open or the person pulls them down to refresh, never while typing or in the library list. A book with no ISBN sends its title and author to Open Library's search, only to find one. Fable's public book pages and Open Library are read without an account. The one credential is the Hardcover token the person pastes in Settings: it lives in the Keychain only, goes only to api.hardcover.app, and is never logged
+Local-first. The private comment, highlights and comments never leave the device, except in a Markdown export the person chooses to share. Only an ISBN goes to a book data source, once when a book is imported and each time its details open or the person pulls them down to refresh, never while typing or in the library list. A book with no ISBN sends its title and author to Open Library's search, only to find one. Fable's public book pages and Open Library are read without an account. The one credential is the Hardcover token the person pastes in Settings: it lives in the Keychain only, goes only to api.hardcover.app, and is never logged
 
 ## Where to look
 

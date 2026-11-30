@@ -2,6 +2,7 @@
 
 ## Completed
 
+- Book data on import: each new book is looked up in Fable and Hardcover once it is imported, one at a time, with the first-match title cleanup. A real import with network still to check on a device
 - Library redesign: the studio look (sage band, outlined cards and buttons, serif titles, typewriter labels) off the coral accent, a time of day greeting with the streak, a category row of sections, moods and tags, other books in progress on the Continue card, a New shelf, previous and next and View all on every row, a visible Select button, a confirmation before marking one book unread, and the selection bar redrawn alone. The layout on iPhone and iPad, dark mode, the largest text size, the paging buttons and VoiceOver still to check on a device
 - Book data on every open: Fable and Hardcover are asked each time a book's details open and on pull to refresh, the refresh buttons are gone, and Open Library is no longer a source (only its search, to find a missing ISBN). Pull to refresh on a device still to check
 - Book details redesign: the studio look (sage band, cream sheet, brown outlines, serif title, typewriter labels) with its own tokens and a contrast test, the category and rating header, Read and rate buttons, the Fable synopsis stored on the snapshot (schema V7), and a reading strip. Only the details screen uses it so far. The layout on iPhone and iPad, dark mode, the largest text size and a real Fable synopsis still to check on a device

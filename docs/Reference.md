@@ -31,7 +31,7 @@ Fable's page layout uses hashed CSS class names, so extraction anchors on visibl
 | Service | Purpose |
 |---|---|
 | `EPUBImporter` | Hash, duplicate check, copy, metadata and cover through `EPUBMetadataReader`, accent color through `DominantColor`, then insert and save. Heavy work runs off the main actor |
-| `ImportSession` | `@Observable`, runs many imports and words the result for the alert |
+| `ImportSession` | `@Observable`, runs many imports, words the result for the alert, then runs a `BookDataLookup` for each new book, one at a time (duplicates are not looked up again) |
 | `LibraryStorage` | Application Support/Folio/Books and /Covers. Tests pass their own root |
 | `BookShelf.make` | Pure builder for the library shelves. The whole library with no search, sort or filter is three rows (reading by last opened, recently added capped at 12, finished), anything else one grid. A search stays inside the selected section |
 | `LibraryFacts` | Loaded on each refresh with two predicate fetches: the stars of each book's latest finished read-through and the merged tags, moods, warnings and spice of the snapshots that found the book, and the ids of every book some source was asked about. Feeds the cards, the rating sort, the filter menu and the "No book data yet" note |

@@ -39,7 +39,7 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 ### Services/Import
 
 - EPUBImporter.swift: copies an EPUB into the library and creates its `Book`, reports duplicates, cleans up when a file can't be read
-- ImportSession.swift: imports the picked files one by one, queues files that arrive meanwhile, picks the EPUBs out of a drop, and words the result
+- ImportSession.swift: imports the picked files one by one, queues files that arrive meanwhile, picks the EPUBs out of a drop, words the result, then looks each new book up in Fable and Hardcover one at a time
 - LibraryStorage.swift: where books and covers live on disk
 - FileHasher.swift: SHA-256 of a file read in chunks, used to catch duplicates
 - ISBN.swift: finds an ISBN-13 or a valid ISBN-10 in an identifier and normalizes it to an ISBN-13
