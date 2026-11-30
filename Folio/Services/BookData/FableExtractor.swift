@@ -21,6 +21,7 @@ nonisolated enum FableExtractor {
         (data.spice, data.spiceDetail) = spice(in: lines)
         data.warnings = warnings(in: lines)
         data.tags = tags(in: lines)
+        data.matchedTitle = title
         return Page(title: title, data: data)
     }
 
@@ -36,13 +37,8 @@ nonisolated enum FableExtractor {
             .replacing(/<script.*?<\/script>|<style.*?<\/style>/.dotMatchesNewlines(), with: "")
             .replacing(/<[^>]+>/, with: "\n")
             .components(separatedBy: .newlines)
-            .map { decoded($0).trimmingCharacters(in: .whitespaces) }
+            .map { HTMLText.decoded($0).trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty }
-    }
-
-    private static func decoded(_ text: String) -> String {
-        text.replacing("&quot;", with: "\"").replacing("&#39;", with: "'").replacing("&#x27;", with: "'").replacing("&nbsp;", with: " ")
-            .replacing("&lt;", with: "<").replacing("&gt;", with: ">").replacing("&amp;", with: "&")
     }
 
     /// The first run of text under the "Description" heading: one element whose paragraphs are split by blank lines (two or
@@ -52,10 +48,7 @@ nonisolated enum FableExtractor {
             let text = html[after...].firstMatch(of: /<(?:div|p)[^>]*>((?:[^<]|<br\s*\/?>|<\/?(?:i|em|b|strong|a)\b[^>]*>)+)<\/(?:div|p)>/)
         else { return "" }
         return String(text.1).split(separator: /(?:<br\s*\/?>\s*){2,}/)
-            .map { paragraph in
-                decoded(String(paragraph).replacing(/<br\s*\/?>/, with: "\n").replacing(/<[^>]+>/, with: ""))
-                    .trimmingCharacters(in: .whitespacesAndNewlines)
-            }
+            .map { HTMLText.plain(String($0)) }
             .filter { !$0.isEmpty }
             .joined(separator: "\n\n")
     }

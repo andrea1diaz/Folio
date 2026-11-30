@@ -16,7 +16,7 @@ nonisolated struct OpenLibrarySearch: Sendable {
     func findISBN(title: String, authors: [String]) async -> ISBNSearch {
         var components = URLComponents(string: "https://openlibrary.org/search.json")
         components?.queryItems = [
-            URLQueryItem(name: "title", value: title),
+            URLQueryItem(name: "title", value: BookMatcher.searchTitle(title)),
             URLQueryItem(name: "author", value: authors.first),
             URLQueryItem(name: "fields", value: "title,author_name,isbn"),
             URLQueryItem(name: "limit", value: "10"),

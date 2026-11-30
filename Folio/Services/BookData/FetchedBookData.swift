@@ -14,6 +14,8 @@ nonisolated struct FetchedBookData: Equatable, Sendable {
     var tags: [String] = []
     var moods: [String] = []
     var warnings: [ContentWarning] = []
+    /// The title the source gave for the book it matched, not stored.
+    var matchedTitle = ""
 
     var isEmpty: Bool {
         score == nil && spice.isEmpty && synopsis.isEmpty && tags.isEmpty && moods.isEmpty && warnings.isEmpty

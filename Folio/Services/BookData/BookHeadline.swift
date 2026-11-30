@@ -1,7 +1,7 @@
 import Foundation
 
 /// What the top of the book details screen shows from the fetched data: a short category line, the rating with the most
-/// readers behind it, and Fable's synopsis.
+/// readers behind it, and the synopsis from Fable, or from Hardcover when Fable has none.
 struct BookHeadline: Equatable {
     struct Rating: Equatable {
         var score: Double
@@ -12,12 +12,15 @@ struct BookHeadline: Equatable {
     var categories: [String] = []
     var rating: Rating?
     var synopsis = ""
-    /// Whether Fable was asked, so a missing synopsis can say it wasn't found.
-    var fableChecked = false
+    var synopsisSource: BookDataSource?
+    /// Whether anything is stored for the book, so a missing synopsis can say it wasn't found.
+    var hasSnapshots = false
 
     static let categoryLimit = 3
     /// Hardcover's tags are genres first, Fable mixes genres and moods.
     private static let categoryOrder: [BookDataSource] = [.hardcover, .fable]
+    /// Fable's description is the publisher's, Hardcover's is the fallback.
+    private static let synopsisOrder: [BookDataSource] = [.fable, .hardcover]
 
     init() {}
 
@@ -31,8 +34,10 @@ struct BookHeadline: Equatable {
         }
         rating = found.compactMap { snapshot in snapshot.score.map { Rating(score: $0, count: snapshot.ratingsCount, source: snapshot.source) } }
             .max { ($0.count ?? 0) < ($1.count ?? 0) }
-        let fable = snapshots.first { $0.source == .fable }
-        synopsis = fable?.synopsis ?? ""
-        fableChecked = fable != nil
+        if let lead = Self.synopsisOrder.lazy.compactMap({ source in found.first { $0.source == source && !$0.synopsis.isEmpty } }).first {
+            synopsis = lead.synopsis
+            synopsisSource = lead.source
+        }
+        hasSnapshots = !snapshots.isEmpty
     }
 }

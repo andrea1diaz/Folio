@@ -20,6 +20,21 @@ nonisolated enum BookMatcher {
         return titleKeys(second).contains { firstKeys.contains($0) }
     }
 
+    /// The title as sent to a search: only the part before a subtitle or a series, so "Book: Extra (Series, #1)" asks for "Book".
+    /// A title that starts with one of those marks, such as "(Un)Lucky", is sent whole.
+    static func searchTitle(_ title: String) -> String {
+        let whole = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let cut = whole.firstIndex(where: { $0 == ":" || $0 == "(" }), cut != whole.startIndex else { return whole }
+        let main = whole[..<cut].trimmingCharacters(in: .whitespacesAndNewlines)
+        return main.isEmpty ? whole : main
+    }
+
+    /// A source's title without the series it adds in brackets: "Fourth Wing (The Empyrean, #1)" is "Fourth Wing", while
+    /// "2001: A Space Odyssey" keeps its subtitle because that is how the source names the book.
+    static func shownTitle(fromSource title: String) -> String {
+        title.replacing(/\s*\([^)]*\)\s*$/, with: "").trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
     /// The same surname and a compatible first name or initial. Unknown authors on either side never rule a book out.
     static func authorsOverlap(_ first: [String], _ second: [String]) -> Bool {
         guard !first.isEmpty, !second.isEmpty else { return true }

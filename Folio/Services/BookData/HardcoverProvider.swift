@@ -13,7 +13,7 @@ nonisolated struct HardcoverProvider: Sendable {
     private typealias Entry = (group: String, name: String, count: Int)
 
     private static let query = """
-        query($isbn: String!) { editions(where: {isbn_13: {_eq: $isbn}}, limit: 1) { book { slug rating ratings_count cached_tags } } }
+        query($isbn: String!) { editions(where: {isbn_13: {_eq: $isbn}}, limit: 1) { book { title slug rating ratings_count description cached_tags } } }
         """
 
     func fetch(_ query: BookQuery) async -> BookDataOutcome {
@@ -31,23 +31,27 @@ nonisolated struct HardcoverProvider: Sendable {
             let response = try await client.send(request)
             if response.status == 401 || response.status == 403 { return .tokenRejected }
             guard (200..<300).contains(response.status) else { return .failed }
-            return Self.parse(response.data)
+            return Self.parse(response.data, title: query.title)
         } catch {
             if !error.isCancellation { AppLog.network.error("Hardcover lookup failed: \(error.localizedDescription, privacy: .public)") }
             return .failed
         }
     }
 
-    static func parse(_ data: Data) -> BookDataOutcome {
+    /// The edition's book, when its title matches the library's: an EPUB can carry another book's ISBN.
+    static func parse(_ data: Data, title: String) -> BookDataOutcome {
         guard let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return .failed }
         if root["errors"] != nil { return .failed }
         guard let editions = (root["data"] as? [String: Any])?["editions"] as? [[String: Any]],
-            let book = editions.first?["book"] as? [String: Any]
+            let book = editions.first?["book"] as? [String: Any], let found = book["title"] as? String,
+            BookMatcher.titlesMatch(title, found)
         else { return .notFound }
         var result = FetchedBookData()
+        result.matchedTitle = found
         if let slug = book["slug"] as? String { result.sourceURL = "https://hardcover.app/books/\(slug)" }
         result.score = (book["rating"] as? NSNumber)?.doubleValue
         result.ratingsCount = (book["ratings_count"] as? NSNumber)?.intValue
+        result.synopsis = (book["description"] as? String).map(HTMLText.plain) ?? ""
         let groups = book["cached_tags"] as? [String: [[String: Any]]] ?? [:]
         let entries = groups.flatMap { group, tags in
             tags.compactMap { tag -> Entry? in

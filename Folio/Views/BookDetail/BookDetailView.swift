@@ -102,7 +102,7 @@ struct BookDetailView: View {
             synopsis
             if pace.seconds > 0 { reading }
             BookReviewSection(book: book, refreshID: reviewVersion)
-            BookDataSection(lookup: lookup, filterLibrary: filterLibrary)
+            if lookup.showsBookInfo { BookDataSection(lookup: lookup, filterLibrary: filterLibrary) }
             if !book.language.isEmpty || !book.isbn.isEmpty { details }
         }
         .frame(maxWidth: 560)
@@ -194,9 +194,11 @@ struct BookDetailView: View {
                         .foregroundStyle(Color.studioRed)
                         .frame(minHeight: 44)
                 }
-                StudioLabel("From Fable")
-            } else if lookup.headline.fableChecked {
-                Text("No synopsis found on Fable").font(.subheadline).foregroundStyle(Color.studioInkSoft)
+                if let source = lookup.headline.synopsisSource { StudioLabel("From \(source.name)") }
+            } else if lookup.couldNotReach {
+                Text("Couldn't reach the sources. Pull down to try again.").font(.subheadline).foregroundStyle(Color.studioInkSoft)
+            } else if lookup.headline.hasSnapshots {
+                Text("No synopsis found").font(.subheadline).foregroundStyle(Color.studioInkSoft)
             } else {
                 Text("Looking for a synopsis").font(.subheadline).foregroundStyle(Color.studioInkSoft)
             }

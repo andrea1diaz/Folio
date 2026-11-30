@@ -40,4 +40,18 @@ struct BookMatcherTests {
         #expect(BookMatcher.bestMatch(title: "Fourth Wing", authors: ["Rebecca Yarros"], in: candidates)?.isbn == "3")
         #expect(BookMatcher.bestMatch(title: "Unknown", authors: [], in: candidates) == nil)
     }
+
+    @Test func searchesUseOnlyTheTitleBeforeASubtitleOrSeries() {
+        #expect(BookMatcher.searchTitle("Book Title: Extra Info (Series Name)") == "Book Title")
+        #expect(BookMatcher.searchTitle("Fourth Wing (The Empyrean, #1)") == "Fourth Wing")
+        #expect(BookMatcher.searchTitle("  Dune  ") == "Dune")
+        #expect(BookMatcher.searchTitle("(Un)Lucky") == "(Un)Lucky")
+        #expect(BookMatcher.searchTitle("Re:Zero") == "Re")
+    }
+
+    @Test func aSourceTitleLosesOnlyItsSeries() {
+        #expect(BookMatcher.shownTitle(fromSource: "Fourth Wing (The Empyrean, #1)") == "Fourth Wing")
+        #expect(BookMatcher.shownTitle(fromSource: "2001: A Space Odyssey") == "2001: A Space Odyssey")
+        #expect(BookMatcher.shownTitle(fromSource: "(Un)Lucky") == "(Un)Lucky")
+    }
 }

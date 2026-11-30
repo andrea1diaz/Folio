@@ -14,13 +14,13 @@ extension View {
             .overlay(RoundedRectangle(cornerRadius: CornerRadius.card).strokeBorder(Color.studioInk, lineWidth: StudioStroke.width))
     }
 
-    /// An outlined capsule label, filled with sage for the main action, at least 44 pt tall.
-    func studioPillLabel(filled: Bool = false) -> some View {
+    /// An outlined capsule label, filled with sage for the main action, at least 44 pt tall. Small actions take a thinner line.
+    func studioPillLabel(filled: Bool = false, lineWidth: CGFloat = StudioStroke.width) -> some View {
         font(.capsuleButton)
             .foregroundStyle(Color.studioInk)
             .padding(.horizontal, 18)
             .frame(minHeight: 44)
             .background(filled ? Color.studioSage : Color.studioCream, in: Capsule())
-            .overlay(Capsule().strokeBorder(Color.studioInk, lineWidth: StudioStroke.width))
+            .overlay(Capsule().strokeBorder(Color.studioInk, lineWidth: lineWidth))
     }
 }

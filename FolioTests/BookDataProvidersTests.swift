@@ -95,30 +95,35 @@ struct BookDataProvidersTests {
             #"{"docs":[{"title":"Fourth Wing: The Graphic Novel","author_name":["Other"],"isbn":["9781649374042"]},{"title":"Fourth Wing","author_name":["Rebecca Yarros"],"isbn":["1649374046","9781649374042"]}]}"#
         )
 
-        let isbn = await OpenLibrarySearch(client: client).findISBN(title: "Fourth Wing", authors: ["Rebecca Yarros"])
+        let isbn = await OpenLibrarySearch(client: client).findISBN(title: "Fourth Wing: Special Edition (The Empyrean, #1)", authors: ["Rebecca Yarros"])
 
         #expect(isbn == .found("9781649374042"))
+        let asked = client.requests.first?.url.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false) }
+        #expect(asked?.queryItems?.first { $0.name == "title" }?.value == "Fourth Wing")
     }
 
-    @Test func hardcoverParsesScoreTagsAndWarnings() {
+    @Test func hardcoverParsesScoreTagsWarningsAndDescriptionOnlyForTheSameTitle() {
         let json = """
-            {"data":{"editions":[{"book":{"slug":"fourth-wing","rating":4.31,"ratings_count":1200,
+            {"data":{"editions":[{"book":{"title":"Fourth Wing","slug":"fourth-wing","rating":4.31,"ratings_count":1200,"description":" A war college &amp; <i>dragon</i> riders.\\n",
             "cached_tags":{"Genre":[{"tag":"Fantasy","count":50},{"tag":"Romance","count":80}],
             "Mood":[{"tag":"tense","count":12},{"tag":"dark","count":30}],
             "Content Warning":[{"tag":"Violence","count":9},{"tag":"Death","count":20}]}}}]}}
             """
-        guard case .found(let data) = HardcoverProvider.parse(Data(json.utf8)) else {
+        guard case .found(let data) = HardcoverProvider.parse(Data(json.utf8), title: "Fourth Wing") else {
             Issue.record("expected data")
             return
         }
         #expect(data.score == 4.31)
+        #expect(data.matchedTitle == "Fourth Wing")
+        #expect(HardcoverProvider.parse(Data(json.utf8), title: "Iron Flame") == .notFound)
         #expect(data.ratingsCount == 1200)
         #expect(data.tags == ["Romance", "Fantasy"])
         #expect(data.moods == ["Dark", "Tense"])
+        #expect(data.synopsis == "A war college & dragon riders.")
         #expect(data.warnings.map(\.name) == ["Death", "Violence"])
         #expect(data.sourceURL == "https://hardcover.app/books/fourth-wing")
-        #expect(HardcoverProvider.parse(Data(#"{"data":{"editions":[]}}"#.utf8)) == .notFound)
-        #expect(HardcoverProvider.parse(Data(#"{"errors":[{}]}"#.utf8)) == .failed)
+        #expect(HardcoverProvider.parse(Data(#"{"data":{"editions":[]}}"#.utf8), title: "Fourth Wing") == .notFound)
+        #expect(HardcoverProvider.parse(Data(#"{"errors":[{}]}"#.utf8), title: "Fourth Wing") == .failed)
     }
 
     @Test func hardcoverAsksForATokenAndSendsItAsBearer() async {
@@ -172,12 +177,12 @@ struct BookDataProvidersTests {
 
     @Test func hardcoverDropsDuplicateTagsAndOrdersTiesByName() {
         let json = """
-            {"data":{"editions":[{"book":{"slug":"x","rating":4,
+            {"data":{"editions":[{"book":{"title":"X","slug":"x","rating":4,
             "cached_tags":{"Genre":[{"tag":"Fantasy","count":5},{"tag":"Romance","count":5}],
             "Tag":[{"tag":"fantasy","count":5},{"tag":"Dragons","count":5}],
             "Mood":[{"tag":"Dark","count":3},{"tag":"dark","count":3},{"tag":"Adventurous","count":3}]}}}]}}
             """
-        guard case .found(let data) = HardcoverProvider.parse(Data(json.utf8)) else {
+        guard case .found(let data) = HardcoverProvider.parse(Data(json.utf8), title: "X") else {
             Issue.record("expected data")
             return
         }
@@ -187,8 +192,8 @@ struct BookDataProvidersTests {
 
     @Test func hardcoverKeepsTheEightMostVotedMoodsEvenWithoutOtherData() {
         let moods = (1...10).map { #"{"tag":"mood\#($0)","count":\#($0)}"# }.joined(separator: ",")
-        let json = #"{"data":{"editions":[{"book":{"slug":"x","cached_tags":{"Mood":["# + moods + "]}}}]}}"
-        guard case .found(let data) = HardcoverProvider.parse(Data(json.utf8)) else {
+        let json = #"{"data":{"editions":[{"book":{"title":"X","slug":"x","cached_tags":{"Mood":["# + moods + "]}}}]}}"
+        guard case .found(let data) = HardcoverProvider.parse(Data(json.utf8), title: "X") else {
             Issue.record("expected data")
             return
         }

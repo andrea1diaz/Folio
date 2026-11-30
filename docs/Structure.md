@@ -58,17 +58,18 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 
 - HTTPClient.swift: the network as the providers see it, so tests answer without one
 - FetchedBookData.swift: what one source knows as plain values, the outcome of asking it, and the query
-- BookMatcher.swift: decides if a source's book is the library's, from titles and authors
+- BookMatcher.swift: decides if a source's book is the library's, from titles and authors, the short title searches use, and a source's title without its series
+- HTMLText.swift: plain text from the bits of HTML that book pages and APIs return
 - FableExtractor.swift: reads a Fable page, score from its JSON-LD, the synopsis under "Description", spice, warnings and tags from the visible words
 - FableProvider.swift: Fable's public page by ISBN-13
 - OpenLibrarySearch.swift: a title and author search that finds an ISBN-13 for a book that has none
 - BookDataLookup.swift: the details screen's book data: stored snapshots, header, agreement and notices, and a lookup on open and on pull down
-- HardcoverProvider.swift: score, tags, moods and warnings from Hardcover's GraphQL API with the token
+- HardcoverProvider.swift: score, description, tags, moods and warnings from Hardcover's GraphQL API with the token
 - TokenStore.swift: where the Hardcover token lives, the Keychain
 - BookDataFetcher.swift: asks every source, or only the ones named, at once off the main actor
 - BookDataStore.swift: loads, replaces and deletes a book's snapshots
 - BookDataAgreement.swift: the tags and moods two or more sources share for a book
-- BookHeadline.swift: the details header from the snapshots: a category line, the rating with the most readers, and Fable's synopsis
+- BookHeadline.swift: the details header from the snapshots: a category line, the rating with the most readers, and the synopsis from Fable or else Hardcover
 
 ### Services/Stats
 
@@ -158,7 +159,7 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 
 ### BookDetail
 
-- BookDetailView.swift: one book in the studio look: the cover on a sage band, a cream sheet with categories, title, author, rating, status and place, Read and rate buttons, the synopsis, your reading, review, reading log, book info (its moods and tags filter the library when opened from it), language and ISBN
+- BookDetailView.swift: one book in the studio look: the cover on a sage band, a cream sheet with categories, title, author, rating, status and place, Read and rate buttons, the synopsis, your reading, review, reading log, book info (hidden when no source found the book, its moods and tags filter the library when opened from it), language and ISBN
 - ReadingStrip.swift: outlined cells with a number and a label each, for time so far, time left and pace
 
 ### Review

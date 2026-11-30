@@ -29,14 +29,23 @@ struct BookHeadlineTests {
 
         #expect(headline.rating == BookHeadline.Rating(score: 4.5, count: 79153, source: .fable))
         #expect(headline.synopsis == "A war college.")
-        #expect(headline.fableChecked)
+        #expect(headline.synopsisSource == .fable)
+        #expect(headline.hasSnapshots)
     }
 
     @Test func nothingFetchedGivesAnEmptyHeadline() {
         let missing = BookDataSnapshot(bookID: UUID(), source: .fable, data: nil, fetchedAt: .now)
 
         #expect(BookHeadline([]) == BookHeadline())
-        #expect(BookHeadline([missing]).fableChecked)
+        #expect(BookHeadline([missing]).hasSnapshots)
+        #expect(BookHeadline([missing]).synopsisSource == nil)
         #expect(BookHeadline([missing]).rating == nil)
+    }
+
+    @Test func hardcoverGivesTheSynopsisWhenFableHasNone() {
+        let headline = BookHeadline([snapshot(.fable, synopsis: ""), snapshot(.hardcover, synopsis: "Dragons and a war college.")])
+
+        #expect(headline.synopsis == "Dragons and a war college.")
+        #expect(headline.synopsisSource == .hardcover)
     }
 }

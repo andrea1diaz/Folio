@@ -92,8 +92,10 @@ struct BookDataCard: View {
     @ViewBuilder private var actions: some View {
         if let url = URL(string: snapshot.sourceURL), !snapshot.sourceURL.isEmpty {
             Link(destination: url) {
-                Label("Open on \(snapshot.source.name)", systemImage: "arrow.up.right").studioPillLabel()
+                Label("Open on \(snapshot.source.name)", systemImage: "arrow.up.right").studioPillLabel(lineWidth: 1)
             }
+            .frame(maxWidth: .infinity, alignment: .trailing)
+            .padding(.top, 8)
         }
     }
 }
