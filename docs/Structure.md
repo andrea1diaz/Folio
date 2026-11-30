@@ -15,21 +15,22 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 - Bookmark.swift: a saved page, linked to a book by id
 - ReadingSession.swift: one read-through of a book with its start and finish dates, star rating and private review, linked to a book by id
 - ReadingDay.swift: the seconds, pages and share of the book read in one book on one day, linked to a book by id
-- BookDataSnapshot.swift: what one source said about a book (score, spice, tags, content warnings) with its source and fetched date, linked to a book by id
+- BookDataSnapshot.swift: what one source said about a book (score, spice, tags, moods, content warnings) with its source and fetched date, linked to a book by id
 - BookDataSource.swift: Fable, Hardcover and Open Library with their names
 - ContentWarning.swift: a content warning and how many readers flagged it
 - HighlightColor.swift: the four highlight colors, each with a name
 - LibrarySection.swift: the sections the rail switches between (library, reading, finished, unread)
 - LibrarySort.swift: the ways the library can be ordered, with their titles and symbols
-- LibraryFilter.swift: the tags and content warnings the library is narrowed by, and whether a book passes
+- LibraryFilter.swift: the tags, moods, content warnings and spice levels the library is narrowed by, whether a book passes, and the menu's spoken value
 
 ### Models/Schema
 
 - SchemaV1.swift: the first store version (books only), frozen
 - SchemaV2.swift: adds highlights and bookmarks, frozen
 - SchemaV3.swift: adds reading sessions, frozen
-- SchemaV4.swift: adds book data snapshots, frozen
-- SchemaV5.swift: adds reading days, names the live model classes
+- SchemaV4.swift: adds book data snapshots, frozen, with its copy of `BookDataSnapshot` before moods
+- SchemaV5.swift: adds reading days, frozen, uses the V4 snapshot copy
+- SchemaV6.swift: adds moods to book data snapshots, names the live model classes
 - FolioMigrationPlan.swift: every store version and how to move between them
 
 ## Folio/Services
@@ -46,7 +47,7 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 ### Services/Library
 
 - BookShelf.swift: builds the shelves (rows or a grid) for a section, a search, a sort and a filter, with counts and a book to leave out of the reading row
-- LibraryFacts.swift: loads the rating of each book's latest read-through and its tags and warnings from the book data, in two predicate fetches
+- LibraryFacts.swift: loads the rating of each book's latest read-through, its tags, moods, warnings and spice from the book data, and which books were ever looked up, in predicate fetches
 - LibrarySelection.swift: the books ticked while the library is selecting
 - BookLookup.swift: finds a book by id or title, the one to continue and recent ones, for Siri, Shortcuts and the router
 - BookActions.swift: renames a book, marks one or several books finished or unread, and deletes one or several with their files, annotations, reading log and book data
@@ -60,10 +61,11 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 - FableExtractor.swift: reads a Fable page, score from its JSON-LD, spice, warnings and tags from the visible words
 - FableProvider.swift: Fable's public page by ISBN-13
 - OpenLibraryProvider.swift: subjects by ISBN, and a title and author search that finds an ISBN
-- HardcoverProvider.swift: score, tags and warnings from Hardcover's GraphQL API with the token
+- HardcoverProvider.swift: score, tags, moods and warnings from Hardcover's GraphQL API with the token
 - TokenStore.swift: where the Hardcover token lives, the Keychain
-- BookDataFetcher.swift: asks every source at once, off the main actor
+- BookDataFetcher.swift: asks every source, or only the ones named, at once off the main actor
 - BookDataStore.swift: loads, replaces and deletes a book's snapshots
+- BookDataAgreement.swift: the tags and moods two or more sources share for a book
 
 ### Services/Stats
 
@@ -126,6 +128,7 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 - ModelContext+SaveOrLog.swift: `saveOrLog()`, a save that logs its failure
 - Collection+EarliestMax.swift: the first element with the largest value, used for the busiest month and day
 - ReadingDurationText.swift: reading time short on screen ("3 hr, 20 min") and in full for VoiceOver, and the pace in words
+- String+SentenceCase.swift: the first letter up, for moods and spice levels
 - ReadingGoal.swift: the storage key, range and steps (one to 10, then five) of the yearly books goal
 
 ## Folio/Views
@@ -134,7 +137,8 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 
 - LibraryView.swift: the library screen: the Continue card, the week card, shelves, selecting, the alerts and keeping the shelves fresh
 - LibraryHeader.swift: the title with its count, the stats and settings buttons, search, the sort and filter menu and import
-- LibraryOptionsMenu.swift: the round menu that sorts, filters by tag and warning, resets and starts selecting
+- LibraryOptionsMenu.swift: the round menu that sorts, filters by tag and mood, hides warnings and spice, resets and starts selecting
+- LibraryActiveFilters.swift: the filters that are on as chips under the header, each removable, and Clear all
 - LibraryEmptyState.swift: what an empty library, section, search or filter says and does next
 - LibraryShortcuts.swift: hardware keyboard shortcuts for search, import and selecting
 - LibrarySearchField.swift: the search field with a clear button, keeps typing local and reports the text once typing pauses
@@ -151,7 +155,7 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 
 ### BookDetail
 
-- BookDetailView.swift: one book with its cover, status, progress, a Read button, its review, reading log and book info, time reading, pace, time left, language and ISBN
+- BookDetailView.swift: one book (its moods and tags filter the library when opened from it) with its cover, status, progress, a Read button, its review, reading log and book info, time reading, pace, time left, language and ISBN
 
 ### Review
 
@@ -163,8 +167,9 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 - ReadingLogRow.swift: one read-through with its dates, days and rating
 - BookReviewSection.swift: the review card and reading log of one book
 
-- BookDataSection.swift: the automatic lookup when a book has none, loading, Refresh and a card per source on the detail screen
-- BookDataCard.swift: one source's score, spice, tags, content warnings and link
+- BookDataSection.swift: the automatic lookup when a book has none, loading, Refresh for every source or one, what the sources agree on and a card per source on the detail screen
+- BookDataCard.swift: one source's score, spice, moods, tags, content warnings, link and Refresh, with moods and tags that filter the library
+- BookDataAgreementCard.swift: the tags and moods more than one source names
 - BookDataNoticeCard.swift: a source that needs a token or couldn't be reached
 
 ### Stats

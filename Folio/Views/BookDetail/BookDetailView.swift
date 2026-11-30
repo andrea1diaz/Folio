@@ -1,9 +1,11 @@
 import SwiftData
 import SwiftUI
 
-/// One book: its cover, where you are with it, the time spent in it, and a button to read.
+/// One book: its cover, where you are with it, the time spent in it, and a button to read. With `filterLibrary`, its moods
+/// and tags lead back to the library filtered by them.
 struct BookDetailView: View {
     let book: Book
+    var filterLibrary: ((LibraryFilter) -> Void)?
 
     @Environment(\.modelContext) private var context
     @State private var isReading = false
@@ -46,7 +48,7 @@ struct BookDetailView: View {
                         .background(Color.accentCoral, in: Capsule())
                 }
                 BookReviewSection(book: book)
-                BookDataSection(book: book)
+                BookDataSection(book: book, filterLibrary: filterLibrary)
                 if !book.language.isEmpty || !book.isbn.isEmpty || pace.seconds > 0 {
                     details
                 }

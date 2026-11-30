@@ -52,6 +52,16 @@
             return BookDataSnapshot(bookID: UUID(), source: .fable, data: data, fetchedAt: date(daysAgo: 1))
         }
 
+        static var hardcoverSnapshot: BookDataSnapshot {
+            var data = FetchedBookData(sourceURL: "https://hardcover.app/books/fourth-wing", score: 4.31, ratingsCount: 1200)
+            data.moods = ["Adventurous", "Tense", "Dark", "Fast-paced"]
+            data.tags = ["Fantasy", "Romance", "Dragons"]
+            data.warnings = [ContentWarning(name: "Death", count: 20), ContentWarning(name: "Violence", count: 9)]
+            return BookDataSnapshot(bookID: UUID(), source: .hardcover, data: data, fetchedAt: date(daysAgo: 1))
+        }
+
+        static let agreedTags = ["Fantasy", "Romance", "Dark"]
+
         static var openLibrarySnapshot: BookDataSnapshot {
             var data = FetchedBookData(sourceURL: "https://openlibrary.org/books/OL1M")
             data.tags = ["Fantasy", "Dragons"]
@@ -224,11 +234,14 @@
             let ids = PreviewData.samples.map(\.id)
             facts.ratings = [ids[2]: 4.5]
             facts.traits = [
-                ids[0]: LibraryFacts.Traits(tags: ["fantasy", "romance"], warnings: ["violence"]),
-                ids[2]: LibraryFacts.Traits(tags: ["fantasy"], warnings: ["death", "violence"]),
+                ids[0]: LibraryFacts.Traits(tags: ["fantasy", "romance"], moods: ["dark"], warnings: ["violence"], spice: ["spicy"]),
+                ids[2]: LibraryFacts.Traits(tags: ["fantasy"], moods: ["tense", "dark"], warnings: ["death", "violence"]),
             ]
+            facts.lookedUp = [ids[0], ids[2]]
             facts.tagOptions = ["fantasy", "romance"]
+            facts.moodOptions = ["dark", "tense"]
             facts.warningOptions = ["violence", "death"]
+            facts.spiceOptions = ["spicy"]
             return facts
         }
     }

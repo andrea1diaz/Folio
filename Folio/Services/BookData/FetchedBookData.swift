@@ -10,10 +10,11 @@ nonisolated struct FetchedBookData: Equatable, Sendable {
     var spice = ""
     var spiceDetail = ""
     var tags: [String] = []
+    var moods: [String] = []
     var warnings: [ContentWarning] = []
 
     var isEmpty: Bool {
-        score == nil && spice.isEmpty && tags.isEmpty && warnings.isEmpty
+        score == nil && spice.isEmpty && tags.isEmpty && moods.isEmpty && warnings.isEmpty
     }
 }
 

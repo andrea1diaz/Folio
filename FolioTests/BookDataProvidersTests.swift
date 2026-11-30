@@ -120,6 +120,7 @@ struct BookDataProvidersTests {
         let json = """
             {"data":{"editions":[{"book":{"slug":"fourth-wing","rating":4.31,"ratings_count":1200,
             "cached_tags":{"Genre":[{"tag":"Fantasy","count":50},{"tag":"Romance","count":80}],
+            "Mood":[{"tag":"tense","count":12},{"tag":"dark","count":30}],
             "Content Warning":[{"tag":"Violence","count":9},{"tag":"Death","count":20}]}}}]}}
             """
         guard case .found(let data) = HardcoverProvider.parse(Data(json.utf8)) else {
@@ -129,6 +130,7 @@ struct BookDataProvidersTests {
         #expect(data.score == 4.31)
         #expect(data.ratingsCount == 1200)
         #expect(data.tags == ["Romance", "Fantasy"])
+        #expect(data.moods == ["Dark", "Tense"])
         #expect(data.warnings.map(\.name) == ["Death", "Violence"])
         #expect(data.sourceURL == "https://hardcover.app/books/fourth-wing")
         #expect(HardcoverProvider.parse(Data(#"{"data":{"editions":[]}}"#.utf8)) == .notFound)
@@ -164,6 +166,17 @@ struct BookDataProvidersTests {
         if case .found = results[.openLibrary] {} else { Issue.record("Open Library should be found") }
     }
 
+    @Test func fetcherAsksOnlyTheSourcesNamed() async {
+        let client = FakeClient()
+        client.answer("hardcover", #"{"data":{"editions":[]}}"#)
+
+        let results = await BookDataFetcher(client: client, tokens: MemoryTokens(value: "t")).fetch(wing, from: [.hardcover])
+
+        #expect(results == [.hardcover: .notFound])
+        #expect(client.requests.allSatisfy { $0.url?.host() == "api.hardcover.app" })
+        #expect(client.requests.count == 1)
+    }
+
     @Test func fetcherWithoutAnyISBNFindsNothing() async {
         let client = FakeClient()
         client.answer("search.json", #"{"docs":[]}"#)
@@ -190,13 +203,26 @@ struct BookDataProvidersTests {
         let json = """
             {"data":{"editions":[{"book":{"slug":"x","rating":4,
             "cached_tags":{"Genre":[{"tag":"Fantasy","count":5},{"tag":"Romance","count":5}],
-            "Mood":[{"tag":"fantasy","count":5},{"tag":"Adventurous","count":5}]}}}]}}
+            "Tag":[{"tag":"fantasy","count":5},{"tag":"Dragons","count":5}],
+            "Mood":[{"tag":"Dark","count":3},{"tag":"dark","count":3},{"tag":"Adventurous","count":3}]}}}]}}
             """
         guard case .found(let data) = HardcoverProvider.parse(Data(json.utf8)) else {
             Issue.record("expected data")
             return
         }
-        #expect(data.tags == ["Adventurous", "Fantasy", "Romance"])
+        #expect(data.tags == ["Dragons", "Fantasy", "Romance"])
+        #expect(data.moods == ["Adventurous", "Dark"])
+    }
+
+    @Test func hardcoverKeepsTheEightMostVotedMoodsEvenWithoutOtherData() {
+        let moods = (1...10).map { #"{"tag":"mood\#($0)","count":\#($0)}"# }.joined(separator: ",")
+        let json = #"{"data":{"editions":[{"book":{"slug":"x","cached_tags":{"Mood":["# + moods + "]}}}]}}"
+        guard case .found(let data) = HardcoverProvider.parse(Data(json.utf8)) else {
+            Issue.record("expected data")
+            return
+        }
+        #expect(data.moods == (3...10).reversed().map { "Mood\($0)" })
+        #expect(data.tags.isEmpty)
     }
 
     @Test func fableDecodesAmpersandsLastAndStopsSpiceWithoutWarnings() throws {
