@@ -81,4 +81,21 @@ extension Color {
     static let statusReading = Color(light: 0x7A66B8, dark: 0xA896E0, boost: .icon)
     static let statusFinished = Color(light: 0x4F8A5E, dark: 0x7CBF8C, boost: .icon)
     static let statusUnread = Color(light: 0x5F7F9E, dark: 0x8FB0CF, boost: .icon)
+
+    // MARK: - Studio, the sage, cream and brown look of the book details screen
+    /// The band behind the cover and the main button. Text on it is `studioInk`.
+    static let studioSage = Color(light: 0xC9D3AE, dark: 0x3E4A33)
+    /// The sheet that rises under the cover.
+    static let studioCream = Color(light: 0xFBF6EA, dark: 0x1E1915)
+    /// Outlined cards on the sheet.
+    static let studioPaper = Color(light: 0xF1EBDA, dark: 0x2A231E)
+    /// Text and the thin outlines around buttons, cards and chips.
+    static let studioInk = Color(light: 0x4A2E22, dark: 0xF1E6D6, boost: .text)
+    static let studioInkSoft = Color(light: 0x6B4A3A, dark: 0xC4B2A2, boost: .text)
+    /// The author line.
+    static let studioRed = Color(light: 0xA33A3A, dark: 0xE9918A, boost: .text)
+    /// Rating stars, an icon color.
+    static let studioGold = Color(light: 0x9C6A1E, dark: 0xE0B060, boost: .icon)
+    /// The marker behind a section label. Text on it is `studioInk`.
+    static let studioLilac = Color(light: 0xE4D3EC, dark: 0x4A3A57)
 }

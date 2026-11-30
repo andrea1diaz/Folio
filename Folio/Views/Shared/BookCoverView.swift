@@ -38,6 +38,11 @@ struct BookCoverView: View {
         var height: CGFloat { top + coverHeight + pages + bottom }
     }
 
+    /// How tall a cover of that width is drawn.
+    static func height(forWidth width: CGFloat) -> CGFloat {
+        Metrics(width: width).height
+    }
+
     init(title: String, coverURL: URL?, accentRGB: Int?, showsRibbon: Bool, width: CGFloat) {
         self.title = title
         self.coverURL = coverURL

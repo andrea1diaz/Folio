@@ -7,7 +7,7 @@
 | `Book` | An EPUB in the library | title, authors, isbn, language, fileName, coverFileName, accentRGB, contentHash, status, progress, lastLocatorJSON |
 | `Highlight` | A marked passage | bookID, locatorJSON, quote, chapterTitle, color, comment, position, createdAt |
 | `Bookmark` | A saved page | bookID, locatorJSON, chapterTitle, position, createdAt |
-| `BookDataSnapshot` | One source's data for a book, or that it had none | bookID, source, sourceURL, isFound, score, ratingsCount, spice, spiceDetail, tags, moods (Hardcover only, most voted first), warnings (name and count), fetchedAt |
+| `BookDataSnapshot` | One source's data for a book, or that it had none | bookID, source, sourceURL, isFound, score, ratingsCount, spice, spiceDetail, synopsis (Fable only, paragraphs split by a blank line), tags, moods (Hardcover only, most voted first), warnings (name and count), fetchedAt |
 | `ReadingSession` | One read-through | bookID, startedAt (nil when unknown), finishedAt (nil while reading), rating (in half stars, 0 means none, 1 to 10), review |
 | `ReadingDay` | Time read in one book on one day | bookID, day (start of day), seconds, pages (Readium positions moved forward), progress (share of the book those pages covered) |
 
@@ -19,9 +19,9 @@ Planned: `Shelf`, `Tag`. See `docs/Roadmap.md`.
 
 | Source | Access | Gives |
 |---|---|---|
-| Fable | Public book page `fable.co/book/<isbn13>`, no login. Score and ISBN from the JSON-LD block, spice, tags and content warnings from the page text | score, ratings count, spice label, tags, content warnings with counts |
+| Fable | Public book page `fable.co/book/<isbn13>`, no login. Score and ISBN from the JSON-LD block, the synopsis from the paragraphs under the "Description" heading, spice, tags and content warnings from the page text | score, ratings count, synopsis, spice label, tags, content warnings with counts |
 | Hardcover | GraphQL `editions` by `isbn_13` at `api.hardcover.app/v1/graphql`, token from the person's account entered in Settings (Keychain), sent as a Bearer header. Reads the book's `rating`, `ratings_count` and `cached_tags` (groups such as Genre, Mood and Content Warning). The Mood group becomes moods (at most 8), Content Warning becomes warnings and the rest become tags. Not yet checked against a real token | score, ratings count, moods, tags, content warnings |
-| Open Library | Free, no key. `api/books?jscmd=data` by ISBN, `search.json` by title and author to find an ISBN | subjects as tags (12 at most), no score |
+| Open Library | Free, no key. Not a source any more: only `search.json` by title and author, to find an ISBN for a book that has none. Its old snapshots are hidden and removed on the next lookup | an ISBN-13 |
 | Goodreads | No API (keys closed since 2020), not used yet | none |
 
 Fable's page layout uses hashed CSS class names, so extraction anchors on visible text and is covered by a saved page fixture in the tests: spice follows "Most readers rated this", warnings follow "Content Warnings" as name and count lines, tags are the short lines above the "About <author>" heading. Fable answers any ISBN with some book (an unknown one gets an unrelated title), so the page title must pass `BookMatcher` against the library's title.
@@ -52,7 +52,9 @@ Fable's page layout uses hashed CSS class names, so extraction anchors on visibl
 | `ReadingStreak`, `StatsSummary` | The current run of reading days (alive until today ends) and the longest. The library's week card: time per day of this week (calendar's first weekday), the streak from every day read (the same as the stats screen), books finished this year and the goal from `ReadingGoal`. `HomeStats` loads it for the library |
 | `BookLookup` | Predicate fetches by id, title, the current book (unfinished, opened last) and recent ones, shared by the intents and the library |
 | `ContinueReadingIntent`, `MarkBookFinishedIntent`, `TimeLeftIntent` | Siri and Shortcuts. Continue hands the book to `AppRouter` and opens the app, mark finished goes through `BookActions.setStatus` without opening it and leaves the book unrated, time left answers from `BookPace` without opening it, and says so when a named book can't be found |
-| `BookDataFetcher` | Asks Fable, Hardcover and Open Library (or only the sources named, for a one-source Refresh) at once off the main actor, finding an ISBN through Open Library when the book has none. Each source answers found, not found, needs a token, token rejected or failed. A failed ISBN search fails every source rather than storing "no data" |
+| `BookDataFetcher` | Asks Fable and Hardcover at once off the main actor, finding an ISBN through Open Library's search when the book has none. Each source answers found, not found, needs a token, token rejected or failed. A failed ISBN search fails every source rather than storing "no data" |
+| `BookDataLookup` | Owned by the details screen. Shows the stored snapshots at once, then asks again each time the screen opens and when the person pulls down, keeping the header, the agreement and the notices from the same snapshots. Off in previews |
+| `BookHeadline` | Built from a book's snapshots for the details header: up to 3 categories (Hardcover tags, then Fable, repeats skipped), the score with the most ratings behind it and its source, Fable's synopsis and whether Fable was checked |
 | `BookDataAgreement` | The tags and moods two or more sources share, spelled as the first source wrote them, most sources first, at most 8 |
 | `BookDataStore` | Snapshots by predicate, replaced per source. Not found is stored with its date, failed and needs-token keep what was there |
 | `BookMatcher` | Title match ignoring series, subtitle, case and accents, an exact title preferred over a subtitle edition, author match by surname plus first name or initial |

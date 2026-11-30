@@ -38,7 +38,7 @@ struct BookDataProvidersTests {
 
     private let wing = BookQuery(title: "Fourth Wing", authors: ["Rebecca Yarros"], isbn: "9781649374042")
 
-    @Test func fableExtractorReadsScoreSpiceWarningsAndTags() throws {
+    @Test func fableExtractorReadsScoreSpiceWarningsTagsAndSynopsisPastTheSiteMenu() throws {
         let page = try #require(FableExtractor.extract(html: try fixture("fable-fourth-wing"), pageURL: "https://fable.co/book/x"))
 
         #expect(page.title == "Fourth Wing (The Empyrean, #1)")
@@ -49,6 +49,10 @@ struct BookDataProvidersTests {
         #expect(page.data.warnings.map(\.name) == ["death", "violence", "war violence", "explicit sexual content"])
         #expect(page.data.warnings.last?.count == 1130)
         #expect(page.data.tags == ["Adventurous", "Moving", "Fantasy", "Romance"])
+        #expect(
+            page.data.synopsis
+                == "Enter the brutal and elite world of a war college for dragon riders & its secrets.\n\nThe Empyrean series is best enjoyed in order.\nReading Order:\nBook #1 Fourth Wing"
+        )
         #expect(page.data.sourceURL.hasSuffix("9781649374080"))
     }
 
@@ -57,7 +61,7 @@ struct BookDataProvidersTests {
         let page = try #require(FableExtractor.extract(html: html, pageURL: ""))
 
         #expect(page.data.score == 3.0)
-        #expect(page.data.spice.isEmpty && page.data.tags.isEmpty && page.data.warnings.isEmpty)
+        #expect(page.data.spice.isEmpty && page.data.tags.isEmpty && page.data.warnings.isEmpty && page.data.synopsis.isEmpty)
         #expect(FableExtractor.extract(html: "<p>no json</p>", pageURL: "") == nil)
     }
 
@@ -84,26 +88,6 @@ struct BookDataProvidersTests {
         #expect(await FableProvider(client: client).fetch(wing) == .failed)
     }
 
-    @Test func openLibraryGivesCleanedSubjects() async {
-        let client = FakeClient()
-        client.answer(
-            "api/books",
-            #"{"ISBN:9781649374042":{"url":"http://openlibrary.org/books/OL1M","subjects":[{"name":"Fantasy"},{"name":"fantasy"},{"name":"Open Library Staff Picks"},{"name":"nyt:best-sellers"},{"name":"Dragons"}]}}"#
-        )
-
-        let outcome = await OpenLibraryProvider(client: client).fetch(wing)
-
-        guard case .found(let data) = outcome else {
-            Issue.record("expected data")
-            return
-        }
-        #expect(data.tags == ["Fantasy", "Dragons"])
-        #expect(data.score == nil)
-        client.answers = []
-        client.answer("api/books", "{}")
-        #expect(await OpenLibraryProvider(client: client).fetch(wing) == .notFound)
-    }
-
     @Test func openLibrarySearchPicksTheMatchingBooksISBN() async {
         let client = FakeClient()
         client.answer(
@@ -111,7 +95,7 @@ struct BookDataProvidersTests {
             #"{"docs":[{"title":"Fourth Wing: The Graphic Novel","author_name":["Other"],"isbn":["9781649374042"]},{"title":"Fourth Wing","author_name":["Rebecca Yarros"],"isbn":["1649374046","9781649374042"]}]}"#
         )
 
-        let isbn = await OpenLibraryProvider(client: client).findISBN(title: "Fourth Wing", authors: ["Rebecca Yarros"])
+        let isbn = await OpenLibrarySearch(client: client).findISBN(title: "Fourth Wing", authors: ["Rebecca Yarros"])
 
         #expect(isbn == .found("9781649374042"))
     }
@@ -155,26 +139,14 @@ struct BookDataProvidersTests {
         let client = FakeClient()
         client.answer("search.json", #"{"docs":[{"title":"Fourth Wing","author_name":["Rebecca Yarros"],"isbn":["9781649374042"]}]}"#)
         client.answer("fable.co", try fixture("fable-fourth-wing"))
-        client.answer("api/books", #"{"ISBN:9781649374042":{"subjects":[{"name":"Dragons"}]}}"#)
         let fetcher = BookDataFetcher(client: client, tokens: MemoryTokens())
 
         let results = await fetcher.fetch(BookQuery(title: "Fourth Wing", authors: ["Rebecca Yarros"], isbn: ""))
 
-        #expect(results.count == 3)
+        #expect(results.count == 2)
         #expect(results[.hardcover] == .needsToken)
         if case .found = results[.fable] {} else { Issue.record("Fable should be found") }
-        if case .found = results[.openLibrary] {} else { Issue.record("Open Library should be found") }
-    }
-
-    @Test func fetcherAsksOnlyTheSourcesNamed() async {
-        let client = FakeClient()
-        client.answer("hardcover", #"{"data":{"editions":[]}}"#)
-
-        let results = await BookDataFetcher(client: client, tokens: MemoryTokens(value: "t")).fetch(wing, from: [.hardcover])
-
-        #expect(results == [.hardcover: .notFound])
-        #expect(client.requests.allSatisfy { $0.url?.host() == "api.hardcover.app" })
-        #expect(client.requests.count == 1)
+        #expect(!client.requests.contains { $0.url?.absoluteString.contains("api/books") == true })
     }
 
     @Test func fetcherWithoutAnyISBNFindsNothing() async {
@@ -184,7 +156,6 @@ struct BookDataProvidersTests {
             BookQuery(title: "Unknown", authors: [], isbn: ""))
 
         #expect(results[.fable] == .notFound)
-        #expect(results[.openLibrary] == .notFound)
         #expect(results[.hardcover] == .notFound)
     }
 
@@ -196,7 +167,7 @@ struct BookDataProvidersTests {
             BookQuery(title: "Fourth Wing", authors: [], isbn: ""))
 
         #expect(results.values.allSatisfy { $0 == .failed })
-        #expect(results.count == 3)
+        #expect(results.count == 2)
     }
 
     @Test func hardcoverDropsDuplicateTagsAndOrdersTiesByName() {

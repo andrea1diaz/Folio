@@ -1,6 +1,6 @@
 # Folio: iPad EPUB reader
 
-Personal, local-first EPUB reader. Import books, read them, highlight, comment and bookmark, rate and review when finished (private comment), and pull public book data (score, tags, spice, content warnings) from Fable, Hardcover and Open Library. iPad first, iPhone comes along when the layout adapts.
+Personal, local-first EPUB reader. Import books, read them, highlight, comment and bookmark, rate and review when finished (private comment), and pull public book data (score, tags, spice, content warnings) from Fable and Hardcover. iPad first, iPhone comes along when the layout adapts.
 
 ## Code Standards
 
@@ -21,7 +21,7 @@ The look is in `docs/Design.md`: warm cream pages, rounded cards, one coral acce
 
 1. Every color comes from a token in `AppColors.swift` with a dark value, a `boost` when it is text or an icon, and a contrast test. No system hues in views, no `Color(red:` outside the token file
 2. Identity and status never mix: the cover says what a book is, the status pill says where you are. Status always has an icon or words, never color alone
-3. Text on a tinted card is `ink`, never the accent
+3. Text on a tinted card is `ink`, never the accent. The book details screen is the exception: it uses the studio tokens (`studioSage`, `studioCream`, `studioPaper`, `studioInk`, `studioRed`, `studioGold`, `studioLilac`), thin `studioInk` outlines through `StudioSurface` and `StudioLabel`, and serif and typewriter type from the studio `Typography` tokens. Other screens move to it one at a time
 4. Pages sit on flat `pageCream`, cards use `cardCream`, inputs and chips on a card use `fieldCream`. No gradients except the hero card, no material and no shadows inside scroll views
 5. Corner radii come from `CornerRadius`, chips, pills and round buttons are capsules
 6. System font with text styles, never fixed point sizes. Titles, numbers, chips and capsule buttons use the `Typography` tokens (SF Rounded), never `design: .rounded` in a view. Two weights, regular and semibold, sentence case
@@ -59,7 +59,7 @@ The store is versioned (`Models/Schema/`). The latest `SchemaVn` names the live 
 
 ## Privacy
 
-Local-first. The private comment, highlights and comments never leave the device, except in a Markdown export the person chooses to share. Only an ISBN, title or author goes to a book data source, when a book's details open and it has never been looked up, or when the person taps Refresh, never while typing or in the library list. Fable's public book pages and Open Library are read without an account. The one credential is the Hardcover token the person pastes in Settings: it lives in the Keychain only, goes only to api.hardcover.app, and is never logged
+Local-first. The private comment, highlights and comments never leave the device, except in a Markdown export the person chooses to share. Only an ISBN goes to a book data source, each time a book's details open or the person pulls them down to refresh, never while typing or in the library list. A book with no ISBN sends its title and author to Open Library's search, only to find one. Fable's public book pages and Open Library are read without an account. The one credential is the Hardcover token the person pastes in Settings: it lives in the Keychain only, goes only to api.hardcover.app, and is never logged
 
 ## Where to look
 

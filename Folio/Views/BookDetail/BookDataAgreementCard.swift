@@ -6,11 +6,11 @@ struct BookDataAgreementCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Sources agree").font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink)
+            Text("Sources agree").font(.subheadline.weight(.semibold)).foregroundStyle(Color.studioInk)
             FlowLayout { ForEach(values, id: \.self) { TagChip(text: $0) } }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .cardSurface()
+        .studioCard(padding: 20)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Sources agree: \(values.joined(separator: ", "))")
     }
@@ -18,13 +18,13 @@ struct BookDataAgreementCard: View {
 
 #if DEBUG
     #Preview("Agreement") {
-        BookDataAgreementCard(values: PreviewData.agreedTags).padding().background(Color.pageCream)
+        BookDataAgreementCard(values: PreviewData.agreedTags).padding().background(Color.studioCream)
     }
 
     #Preview("Dark, largest text") {
         BookDataAgreementCard(values: PreviewData.agreedTags)
             .padding()
-            .background(Color.pageCream)
+            .background(Color.studioCream)
             .preferredColorScheme(.dark)
             .dynamicTypeSize(.accessibility3)
     }

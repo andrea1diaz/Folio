@@ -21,13 +21,9 @@
                     container.mainContext.insert(session)
                 }
                 for day in readingDays(bookIDs: [books[0].id, books[1].id]) { container.mainContext.insert(day) }
-                for snapshot in [fableSnapshot, openLibrarySnapshot] {
+                for snapshot in [fableSnapshot, hardcoverSnapshot] {
                     snapshot.bookID = books[2].id
                     container.mainContext.insert(snapshot)
-                }
-                // Any stored snapshot keeps a preview from looking the book up on the network.
-                for book in books where book.id != books[2].id {
-                    container.mainContext.insert(BookDataSnapshot(bookID: book.id, source: .fable, data: nil))
                 }
             }
             return container
@@ -48,6 +44,8 @@
                 sourceURL: "https://fable.co/book/9781649374042", score: 4.548, ratingsCount: 79153, spice: "Spicy",
                 spiceDetail: "Open-door romance. Some explicit descriptions of intimate scenes")
             data.tags = ["Adventurous", "Moving", "Fantasy", "Romance"]
+            data.synopsis =
+                "Twenty-year-old Violet Sorrengail was supposed to enter the Scribe Quadrant, living a quiet life among books and history. Now, the commanding general, also known as her tough-as-talons mother, has ordered Violet to join the hundreds of candidates striving to become the elite of Navarre: dragon riders.\n\nBut when you're smaller than everyone else and your body is brittle, death is only a heartbeat away."
             data.warnings = [ContentWarning(name: "death", count: 191), ContentWarning(name: "violence", count: 181)]
             return BookDataSnapshot(bookID: UUID(), source: .fable, data: data, fetchedAt: date(daysAgo: 1))
         }
@@ -62,11 +60,11 @@
 
         static let agreedTags = ["Fantasy", "Romance", "Dark"]
 
-        static var openLibrarySnapshot: BookDataSnapshot {
-            var data = FetchedBookData(sourceURL: "https://openlibrary.org/books/OL1M")
-            data.tags = ["Fantasy", "Dragons"]
-            return BookDataSnapshot(bookID: UUID(), source: .openLibrary, data: data, fetchedAt: date(daysAgo: 1))
-        }
+        static let readingStrip = [
+            ReadingStrip.Item(value: "6 hr", label: "So far", spoken: "6 hours read so far"),
+            ReadingStrip.Item(value: "3 hr", label: "Left", spoken: "About 3 hours left"),
+            ReadingStrip.Item(value: "38", label: "Pages an hour", spoken: "38 pages an hour"),
+        ]
 
         static var missingSnapshot: BookDataSnapshot {
             BookDataSnapshot(bookID: UUID(), source: .hardcover, data: nil, fetchedAt: date(daysAgo: 1))
@@ -252,6 +250,7 @@
             modelContainer(PreviewData.container(empty: empty))
                 .environment(ImportSession())
                 .environment(LibrarySelection())
+                .environment(\.looksUpBookData, false)
         }
     }
 #endif

@@ -58,7 +58,7 @@ struct LibraryFactsTests {
         let context = container.mainContext
         let id = UUID()
         context.insert(snapshot(id, source: .fable, tags: ["Fantasy", "Romance"], warnings: ["Death"]))
-        context.insert(snapshot(id, source: .openLibrary, tags: ["fantasy", "Dragons"], warnings: []))
+        context.insert(snapshot(id, source: .hardcover, tags: ["fantasy", "Dragons"], warnings: []))
 
         let traits = LibraryFacts.load(context: context).traits[id]
 

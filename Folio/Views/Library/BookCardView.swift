@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// A cover with its title and author beneath it. Tapping opens the book, holding shows more.
+/// A cover with its title and author beneath it. Tapping the cover opens the book, tapping the title shows its details,
+/// holding shows more.
 struct BookCardView: View {
     let book: Book
     let width: CGFloat
@@ -11,10 +12,10 @@ struct BookCardView: View {
     @Environment(LibrarySelection.self) private var selection
 
     var body: some View {
-        Button {
-            if selection.isActive { actions.toggleSelection(book) } else { actions.open(book) }
-        } label: {
-            VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 4) {
+            Button {
+                tap(actions.open)
+            } label: {
                 BookCoverView(
                     title: book.title, coverURL: LibraryStorage.shared.coverURL(fileName: book.coverFileName),
                     accentRGB: book.accentRGB, showsRibbon: book.status == .reading, width: width
@@ -22,13 +23,22 @@ struct BookCardView: View {
                 .overlay(alignment: .topLeading) {
                     if selection.isActive { SelectionMark(isSelected: selection.contains(book.id)).padding(8) }
                 }
-                Text(book.title).font(.rowTitle).foregroundStyle(Color.ink).lineLimit(2).multilineTextAlignment(.leading)
-                Text(book.authorLine).font(.footnote).foregroundStyle(Color.inkSoft).lineLimit(1)
-                BookStatusLine(status: book.status, progress: book.progress, stars: stars, showsLabel: showsStatusLabel)
             }
-            .frame(width: width, alignment: .leading)
+            .buttonStyle(.plain)
+            Button {
+                tap(actions.showDetails)
+            } label: {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(book.title).font(.rowTitle).foregroundStyle(Color.ink).lineLimit(2).multilineTextAlignment(.leading)
+                    Text(book.authorLine).font(.footnote).foregroundStyle(Color.inkSoft).lineLimit(1)
+                    BookStatusLine(status: book.status, progress: book.progress, stars: stars, showsLabel: showsStatusLabel)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
         }
-        .buttonStyle(.plain)
+        .frame(width: width, alignment: .leading)
         .contextMenu {
             Button("Select", systemImage: "checkmark.circle") { actions.select(book) }
             Button("Details", systemImage: "info.circle") { actions.showDetails(book) }
@@ -41,7 +51,9 @@ struct BookCardView: View {
             }
             Button("Delete", systemImage: "trash", role: .destructive) { actions.delete(book) }
         }
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { tap(actions.open) }
         .accessibilityLabel(
             "\(book.title), by \(book.authorLine), \(BookStatusLine.spokenText(status: book.status, progress: book.progress, stars: stars))"
         )
@@ -53,6 +65,11 @@ struct BookCardView: View {
             actions.setStatus(book.status == .finished ? .unread : .finished, book)
         }
         .accessibilityAction(named: "Delete") { actions.delete(book) }
+    }
+
+    /// While selecting, either part of the card picks the book.
+    private func tap(_ action: (Book) -> Void) {
+        if selection.isActive { actions.toggleSelection(book) } else { action(book) }
     }
 }
 

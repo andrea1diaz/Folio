@@ -9,12 +9,14 @@ nonisolated struct FetchedBookData: Equatable, Sendable {
     /// The spice label such as "Spicy", empty when the source has none.
     var spice = ""
     var spiceDetail = ""
+    /// The book's description, paragraphs split by a blank line.
+    var synopsis = ""
     var tags: [String] = []
     var moods: [String] = []
     var warnings: [ContentWarning] = []
 
     var isEmpty: Bool {
-        score == nil && spice.isEmpty && tags.isEmpty && moods.isEmpty && warnings.isEmpty
+        score == nil && spice.isEmpty && synopsis.isEmpty && tags.isEmpty && moods.isEmpty && warnings.isEmpty
     }
 }
 

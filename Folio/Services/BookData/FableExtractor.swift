@@ -1,7 +1,7 @@
 import Foundation
 
-/// Reads a Fable book page. The score comes from the page's JSON-LD block. Spice, content warnings and tags have no markup
-/// to rely on (the class names are hashed), so they are found by the visible words around them.
+/// Reads a Fable book page. The score comes from the page's JSON-LD block. The synopsis, spice, content warnings and tags have
+/// no markup to rely on (the class names are hashed), so they are found by the visible words around them.
 nonisolated enum FableExtractor {
     nonisolated struct Page: Equatable, Sendable {
         var title: String
@@ -16,6 +16,7 @@ nonisolated enum FableExtractor {
             data.score = (rating["ratingValue"] as? NSNumber)?.doubleValue
             data.ratingsCount = (rating["reviewCount"] as? NSNumber)?.intValue
         }
+        data.synopsis = synopsis(in: html)
         let lines = textLines(in: html)
         (data.spice, data.spiceDetail) = spice(in: lines)
         data.warnings = warnings(in: lines)
@@ -44,6 +45,21 @@ nonisolated enum FableExtractor {
             .replacing("&lt;", with: "<").replacing("&gt;", with: ">").replacing("&amp;", with: "&")
     }
 
+    /// The first run of text under the "Description" heading: one element whose paragraphs are split by blank lines (two or
+    /// more `<br>`), with a single `<br>` kept as a line break.
+    private static func synopsis(in html: String) -> String {
+        guard let after = html.firstMatch(of: /<h2[^>]*>\s*Description\s*<\/h2>/)?.range.upperBound,
+            let text = html[after...].firstMatch(of: /<(?:div|p)[^>]*>((?:[^<]|<br\s*\/?>|<\/?(?:i|em|b|strong|a)\b[^>]*>)+)<\/(?:div|p)>/)
+        else { return "" }
+        return String(text.1).split(separator: /(?:<br\s*\/?>\s*){2,}/)
+            .map { paragraph in
+                decoded(String(paragraph).replacing(/<br\s*\/?>/, with: "\n").replacing(/<[^>]+>/, with: ""))
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+            }
+            .filter { !$0.isEmpty }
+            .joined(separator: "\n\n")
+    }
+
     /// The label and one line of detail after "Most readers rated this", the flame emoji line skipped.
     private static func spice(in lines: [String]) -> (label: String, detail: String) {
         guard let start = lines.firstIndex(where: { $0.hasPrefix("Most readers rated this") }) else { return ("", "") }
@@ -65,11 +81,14 @@ nonisolated enum FableExtractor {
         return found
     }
 
-    /// The short lines just above the "About <author>" heading, such as "Fantasy" or "Adventurous".
+    /// The short lines just above the "About <author>" heading after the description, such as "Fantasy" or "Adventurous".
+    /// The site menu has its own "About" earlier on the page, so the search starts at "Description".
     private static func tags(in lines: [String]) -> [String] {
-        guard let about = lines.firstIndex(where: { $0 == "About" || $0.hasPrefix("About ") }) else { return [] }
+        guard let description = lines.firstIndex(of: "Description"),
+            let about = lines[description...].firstIndex(where: { $0 == "About" || $0.hasPrefix("About ") })
+        else { return [] }
         var tags: [String] = []
-        for line in lines[..<about].reversed() {
+        for line in lines[(description + 1)..<about].reversed() {
             guard line.count <= 24, line.split(separator: " ").count <= 3, !line.contains("#"), !line.hasSuffix(":"), line != "Description" else { break }
             tags.insert(line, at: 0)
         }

@@ -13,31 +13,25 @@ struct ReviewCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Your review").font(.rowTitle).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
+            StudioLabel("Your review", marked: true)
             if let session, hasContent {
                 VStack(alignment: .leading, spacing: 8) {
                     if session.stars > 0 { RatingStars(rating: session.stars) }
                     if !session.review.isEmpty {
-                        Text(session.review).font(.subheadline).foregroundStyle(Color.ink)
+                        Text(session.review).font(.subheadline).foregroundStyle(Color.studioInk)
                     }
                     if let finished = session.finishedAt {
-                        Text(dates(started: session.startedAt, finished: finished)).font(.chip).foregroundStyle(Color.inkSoft)
+                        Text(dates(started: session.startedAt, finished: finished)).font(.chip).foregroundStyle(Color.studioInkSoft)
                     }
                 }
                 .accessibilityElement(children: .combine)
             }
             Button(action: onEdit) {
                 Label(hasContent ? "Edit review" : "Rate this book", systemImage: hasContent ? "pencil" : "star")
-                    .font(.capsuleButton)
-                    .foregroundStyle(hasContent ? Color.ink : Color.onAccent)
-                    .padding(.horizontal, 20)
-                    .frame(minHeight: 44)
-                    .background(hasContent ? Color.fieldCream : Color.accentCoral, in: Capsule())
+                    .studioPillLabel(filled: !hasContent)
             }
         }
-        .padding(20)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.cardCream, in: RoundedRectangle(cornerRadius: CornerRadius.card))
+        .studioCard(padding: 20)
     }
 
     private func dates(started: Date?, finished: Date) -> String {
@@ -55,13 +49,13 @@ struct ReviewCard: View {
             ReviewCard(session: nil, onEdit: {})
         }
         .padding()
-        .background(Color.pageCream)
+        .background(Color.studioCream)
     }
 
     #Preview("Dark, largest text") {
         ReviewCard(session: PreviewData.ratedSession, onEdit: {})
             .padding()
-            .background(Color.pageCream)
+            .background(Color.studioCream)
             .preferredColorScheme(.dark)
             .dynamicTypeSize(.accessibility3)
     }

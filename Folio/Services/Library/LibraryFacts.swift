@@ -43,8 +43,9 @@ struct LibraryFacts {
         let found: [BookDataSnapshot]
         let missing: [BookDataSnapshot]
         do {
-            found = try context.fetch(FetchDescriptor<BookDataSnapshot>(predicate: #Predicate { $0.isFound }))
-            missing = try context.fetch(FetchDescriptor<BookDataSnapshot>(predicate: #Predicate { !$0.isFound }))
+            let known = BookDataStore.knownSources
+            found = try context.fetch(FetchDescriptor<BookDataSnapshot>(predicate: #Predicate { $0.isFound && known.contains($0.sourceRaw) }))
+            missing = try context.fetch(FetchDescriptor<BookDataSnapshot>(predicate: #Predicate { !$0.isFound && known.contains($0.sourceRaw) }))
         } catch {
             AppLog.data.error("Library book data fetch failed: \(error.localizedDescription, privacy: .public)")
             return

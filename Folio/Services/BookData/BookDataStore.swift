@@ -4,10 +4,14 @@ import SwiftData
 
 /// The stored snapshots of a book's public data.
 enum BookDataStore {
+    /// The raw values of today's sources. Rows from a source that was removed, such as Open Library, are left out.
+    static let knownSources = BookDataSource.allCases.map(\.rawValue)
+
     /// The book's snapshots in the order of the sources.
     @MainActor
     static func snapshots(for bookID: UUID, context: ModelContext) -> [BookDataSnapshot] {
-        let fetch = FetchDescriptor<BookDataSnapshot>(predicate: #Predicate { $0.bookID == bookID })
+        let known = knownSources
+        let fetch = FetchDescriptor<BookDataSnapshot>(predicate: #Predicate { $0.bookID == bookID && known.contains($0.sourceRaw) })
         do {
             let order = BookDataSource.allCases
             return try context.fetch(fetch).sorted { (order.firstIndex(of: $0.source) ?? 0) < (order.firstIndex(of: $1.source) ?? 0) }
@@ -30,6 +34,13 @@ enum BookDataStore {
             }
             existing.filter { $0.source == source }.forEach(context.delete)
             context.insert(BookDataSnapshot(bookID: bookID, source: source, data: data, fetchedAt: date))
+        }
+        let known = knownSources
+        let removed = FetchDescriptor<BookDataSnapshot>(predicate: #Predicate { $0.bookID == bookID && !known.contains($0.sourceRaw) })
+        do {
+            try context.fetch(removed).forEach(context.delete)
+        } catch {
+            AppLog.data.error("Removed source cleanup failed: \(error.localizedDescription, privacy: .public)")
         }
         context.saveOrLog()
     }

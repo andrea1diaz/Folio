@@ -98,4 +98,14 @@ struct SchemaMigrationTests {
             #expect(snapshots.first { !$0.moods.isEmpty }?.moods == ["dark", "tense"])
         }
     }
+
+    @Test func aVersionSixStoreOpensWithAnEmptySynopsis() throws {
+        try migrate(from: SchemaV6.self) { context in
+            context.insert(SchemaV6.BookDataSnapshot(bookID: UUID(), source: .hardcover, moods: ["Dark"]))
+        } check: { context throws in
+            let snapshot = try context.fetch(FetchDescriptor<BookDataSnapshot>()).first
+            #expect(snapshot?.moods == ["Dark"])
+            #expect(snapshot?.synopsis == "")
+        }
+    }
 }
