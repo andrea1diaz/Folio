@@ -10,9 +10,9 @@ struct SheetHeader: View {
 
     var body: some View {
         HStack {
-            Text(title).font(.cardTitle).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
+            Text(title).font(.studioHeading).foregroundStyle(Color.studioInk).accessibilityAddTraits(.isHeader)
             Spacer(minLength: 12)
-            ReaderCircleButton(systemImage: "xmark", label: "Close", size: 44, font: .subheadline.weight(.semibold)) {
+            StudioCircleButton(systemImage: "xmark", label: "Close") {
                 if let onClose { onClose() } else { dismiss() }
             }
         }
@@ -23,13 +23,13 @@ struct SheetHeader: View {
     #Preview("Sheet header") {
         SheetHeader(title: "Contents")
             .padding()
-            .background(Color.pageCream)
+            .background(Color.studioCream)
     }
 
     #Preview("Dark, largest text") {
         SheetHeader(title: "Reading settings")
             .padding()
-            .background(Color.pageCream)
+            .background(Color.studioCream)
             .preferredColorScheme(.dark)
             .dynamicTypeSize(.accessibility3)
     }

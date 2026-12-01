@@ -28,7 +28,8 @@ enum BookSearch {
                     hits.append(
                         SearchHit(
                             id: hits.count, chapter: locator.title ?? "", before: tail(locator.text.before),
-                            match: locator.text.highlight ?? trimmed, after: head(locator.text.after), locatorJSON: json))
+                            match: locator.text.highlight ?? trimmed, after: head(locator.text.after), locatorJSON: json,
+                            position: locator.locations.totalProgression))
                 }
             case .success(nil):
                 return hits

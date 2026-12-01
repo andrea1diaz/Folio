@@ -30,14 +30,20 @@ struct ReaderView: View {
     @State private var contents: [ContentsEntry]?
     @State private var annotations: ReaderAnnotations?
     @State private var finishedBook: FinishedBook?
+    @State private var chapter = ""
+    @State private var chapterStarts: [Double] = []
+    /// Where the reader was before the last jump, offered for a few seconds as "Back to".
+    @State private var jumpBack: ReaderLocation?
     private var storedSettings = StoredReaderSettings()
+
+    private static let jumpBackSeconds = 8
 
     var body: some View {
         ZStack(alignment: .top) {
-            Color.pageCream.ignoresSafeArea()
+            Color.studioCream.ignoresSafeArea()
             switch phase {
             case .loading:
-                ProgressView().tint(Color.ink)
+                ProgressView().tint(Color.studioInk)
             case .failed:
                 ContentUnavailableView(
                     "Couldn't open this book", systemImage: "exclamationmark.triangle",
@@ -50,6 +56,7 @@ struct ReaderView: View {
                         progress = value
                         tracker?.pageChanged(position: position, progress: value)
                         timeLeft = pace.secondsLeft(at: value)
+                        refreshChapter()
                         annotations?.dismissPopover()
                         if let json { saver?.record(locatorJSON: json, progress: value) }
                     },
@@ -71,27 +78,52 @@ struct ReaderView: View {
                 .accessibilityAction(named: "Bookmark this page") { annotations?.bookmarks.toggle() }
             }
             if controlsAreShown {
-                topBar
-                VStack {
+                ReaderTopBar(title: book.title, chapter: chapter, progress: progress, timeLeft: timeLeft, close: { dismiss() })
+                    .padding(.horizontal, 24)
+                    .padding(.top, 8)
+                    .transition(.opacity)
+                VStack(spacing: 8) {
                     Spacer()
+                    if let jumpBack, annotations?.store.lastDeleted == nil {
+                        JumpBackButton(position: jumpBack.position) { goBack(to: jumpBack) }
+                    }
+                    ReaderScrubber(
+                        progress: progress, chapterStarts: chapterStarts,
+                        chapterTitle: { TableOfContents.entry(at: $0, in: contents ?? [])?.title ?? "" },
+                        onCommit: { position in
+                            rememberJumpOrigin()
+                            controller.go(toProgression: position)
+                        }
+                    )
+                    .frame(maxWidth: 640)
+                    .padding(.horizontal, 32)
                     ReaderBottomBar(
                         isBookmarked: annotations?.bookmarks.isCurrentPageBookmarked ?? false,
                         showContents: { sheet = .contents }, showSearch: { sheet = .search },
                         toggleBookmark: { annotations?.bookmarks.toggle() }, showAnnotations: { sheet = .annotations },
                         showSettings: { sheet = .settings })
                 }
+                .padding(.bottom, 16)
+                .transition(.opacity)
             }
         }
-        .overlay { ReaderShortcuts(controller: controller, annotations: annotations, sheet: $sheet, close: { dismiss() }) }
+        .overlay { ReaderShortcuts(controller: controller, close: { dismiss() }) }
         .overlay { if let annotations { PopoverLayer(annotations: annotations) } }
-        .undoToast(annotations, bottomPadding: 96, isActive: sheet == nil)
+        .undoToast(annotations, bottomPadding: ReaderChrome.toastBottom, isActive: sheet == nil)
+        // Outside the controls, so hiding and showing them doesn't restart the time "Back to" stays.
+        .task(id: jumpBack) {
+            guard jumpBack != nil else { return }
+            try? await Task.sleep(for: .seconds(Self.jumpBackSeconds))
+            guard !Task.isCancelled else { return }
+            jumpBack = nil
+        }
+        // The controls take the page's colors, so Night gets dark controls whatever the app's appearance.
+        .environment(\.colorScheme, storedSettings.value.theme == .night ? .dark : .light)
+        .focusedSceneValue(\.readerActions, readerActions())
         .sheet(item: $sheet) { presented in
-            switch presented {
-            case .contents: contentsSheet
-            case .search: searchSheet
-            case .annotations: annotationsSheet
-            case .settings: ReaderSettingsSheet()
-            }
+            ReaderSheetContent(
+                sheet: presented, book: book, publication: openPublication(), annotations: annotations,
+                currentHref: controller.currentHref, loadContents: { await loadContents(of: $0) }, onJump: { go(toLocatorJSON: $0) })
         }
         .reviewSheet(for: $finishedBook)
         .sheet(item: commentTarget) { highlight in
@@ -99,18 +131,22 @@ struct ReaderView: View {
                 quote: highlight.quote, color: highlight.color, comment: highlight.comment,
                 onSave: { annotations?.saveComment($0) }, onCancel: { annotations?.cancelComment() })
         }
+        .sheet(item: lookUpTerm()) { DictionarySheet(term: $0.text).ignoresSafeArea() }
         .task {
             saver = ProgressSaver(book: book, context: context)
             tracker = ReadingTimeTracker(bookID: book.id, context: context)
             pace = BookPace(ReadingDayStore.records(for: book.id, context: context))
             controller.onReachedEnd = { finishBook() }
             annotations = ReaderAnnotations(
-                store: AnnotationStore(bookID: book.id, context: context), controller: controller,
-                chapterTitle: { await chapterTitle(forHref: $0, title: $1) })
+                store: AnnotationStore(bookID: book.id, context: context), controller: controller, bookTitle: book.title,
+                authors: book.authorLine, chapterTitle: { await chapterTitle(forHref: $0, title: $1) })
             book.lastOpenedAt = .now
             do {
-                phase = .ready(try await PublicationLoader.open(LibraryStorage.shared.bookURL(fileName: book.fileName)))
+                let publication = try await PublicationLoader.open(LibraryStorage.shared.bookURL(fileName: book.fileName))
+                phase = .ready(publication)
                 tracker?.start()
+                chapterStarts = TableOfContents.chapterStarts(in: await loadContents(of: publication))
+                refreshChapter()
             } catch {
                 AppLog.files.error("Open failed: \(error.localizedDescription, privacy: .public)")
                 phase = .failed
@@ -137,39 +173,43 @@ struct ReaderView: View {
         tracker?.pause()
     }
 
-    @ViewBuilder private var annotationsSheet: some View {
-        if let annotations {
-            AnnotationsSheet(annotations: annotations, bookTitle: book.title, authors: book.authorLine, onJump: { go(toLocatorJSON: $0) })
-        }
-    }
-
     private var commentTarget: Binding<Highlight?> {
         Binding(
             get: { annotations?.editingComment },
             set: { if $0 == nil { annotations?.cancelComment() } })
     }
 
+    private func lookUpTerm() -> Binding<LookUpTerm?> {
+        Binding(get: { annotations?.lookUp }, set: { annotations?.lookUp = $0 })
+    }
+
     private func chapterTitle(forHref href: String, title: String?) async -> String {
-        if let title, !title.isEmpty { return title }
-        guard case .ready(let publication) = phase else { return "" }
-        return TableOfContents.title(forHref: href, in: await loadContents(of: publication)) ?? ""
+        guard case .ready(let publication) = phase else { return title ?? "" }
+        return TableOfContents.chapterTitle(title: title, href: href, in: await loadContents(of: publication))
     }
 
-    @ViewBuilder private var contentsSheet: some View {
-        if case .ready(let publication) = phase {
-            ContentsSheet(
-                load: { await loadContents(of: publication) }, currentHref: controller.currentHref,
-                onSelect: { go(toLocatorJSON: $0.locatorJSON) })
-        }
+    private func refreshChapter() {
+        guard let location = controller.currentLocation else { return }
+        chapter = TableOfContents.chapterTitle(title: location.title, href: location.href, in: contents ?? [])
     }
 
-    @ViewBuilder private var searchSheet: some View {
-        if case .ready(let publication) = phase {
-            SearchSheet(
-                isAvailable: BookSearch.isAvailable(in: publication),
-                search: { await BookSearch.hits(for: $0, in: publication) },
-                onSelect: { go(toLocatorJSON: $0.locatorJSON) })
-        }
+    private func readerActions() -> ReaderActions {
+        ReaderActions(
+            showContents: { sheet = .contents }, showSearch: { sheet = .search }, showAnnotations: { sheet = .annotations },
+            showSettings: { sheet = .settings }, toggleBookmark: { annotations?.bookmarks.toggle() },
+            highlightSelection: { annotations?.highlightCurrentSelection() }, previousChapter: { stepChapter(forward: false) },
+            nextChapter: { stepChapter(forward: true) }, close: { dismiss() })
+    }
+
+    private func stepChapter(forward: Bool) {
+        guard let href = controller.currentHref, let entry = TableOfContents.neighbor(of: href, in: contents ?? [], forward: forward)
+        else { return }
+        controller.go(toLocatorJSON: entry.locatorJSON)
+    }
+
+    private func openPublication() -> Publication? {
+        guard case .ready(let publication) = phase else { return nil }
+        return publication
     }
 
     /// The contents don't change while a book is open, so they are read once per reader session.
@@ -189,32 +229,17 @@ struct ReaderView: View {
 
     private func go(toLocatorJSON json: String) {
         sheet = nil
+        rememberJumpOrigin()
         controller.go(toLocatorJSON: json)
     }
 
-    private var topBar: some View {
-        HStack(spacing: 12) {
-            ReaderCircleButton(systemImage: "chevron.down", label: "Close book") { dismiss() }
-            Text(book.title)
-                .font(.rowTitle)
-                .foregroundStyle(Color.ink)
-                .lineLimit(1)
-                .frame(maxWidth: .infinity)
-            HStack(spacing: 8) {
-                Text(progress, format: .percent.precision(.fractionLength(0))).foregroundStyle(Color.ink)
-                if let timeLeft { Text("\(ReadingDurationText.short(timeLeft)) left").foregroundStyle(Color.inkSoft) }
-            }
-            .font(.chip)
-            .lineLimit(1)
-            .padding(.horizontal, 12)
-            .frame(minHeight: 48)
-            .background(Color.cardCream, in: Capsule())
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(
-                "\(Int(progress * 100)) percent read" + (timeLeft.map { ", about \(ReadingDurationText.spoken($0)) left" } ?? ""))
-        }
-        .padding(.horizontal, 24)
-        .padding(.top, 8)
-        .transition(.opacity)
+    /// Keeps where the reader was before a run of jumps, so several scrubs or VoiceOver steps still go back to the start.
+    private func rememberJumpOrigin() {
+        if jumpBack == nil { jumpBack = controller.currentLocation }
+    }
+
+    private func goBack(to location: ReaderLocation) {
+        jumpBack = nil
+        controller.go(toLocatorJSON: location.locatorJSON)
     }
 }

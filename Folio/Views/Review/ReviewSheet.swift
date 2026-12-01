@@ -9,6 +9,7 @@ struct ReviewSheet: View {
 
     @State private var rating: Double
     @State private var review: String
+    @FocusState private var isReviewFocused: Bool
 
     init(
         heading: String, bookTitle: String, rating: Double, review: String, onSave: @escaping (Double, String) -> Void,
@@ -26,29 +27,13 @@ struct ReviewSheet: View {
         VStack(alignment: .leading, spacing: 16) {
             SheetHeader(title: heading, onClose: onSkip)
             VStack(spacing: 4) {
-                Text(bookTitle).font(.rowTitle).foregroundStyle(Color.ink).multilineTextAlignment(.center)
+                Text(bookTitle).font(.studioRowTitle).foregroundStyle(Color.studioInk).multilineTextAlignment(.center)
                 StarRating(rating: $rating)
-                Text(StarRating.description(for: rating)).font(.chip).foregroundStyle(Color.inkSoft)
+                Text(StarRating.description(for: rating)).font(.chip).foregroundStyle(Color.studioInkSoft)
             }
-            .padding(16)
             .frame(maxWidth: .infinity)
-            .background(Color.cardCream, in: RoundedRectangle(cornerRadius: CornerRadius.row))
-            TextEditor(text: $review)
-                .scrollContentBackground(.hidden)
-                .foregroundStyle(Color.ink)
-                .padding(12)
-                .frame(minHeight: 140)
-                .background(Color.fieldCream, in: RoundedRectangle(cornerRadius: CornerRadius.row))
-                .overlay(alignment: .topLeading) {
-                    if review.isEmpty {
-                        Text("Add a private review")
-                            .foregroundStyle(Color.inkSoft)
-                            .padding(.horizontal, 17)
-                            .padding(.vertical, 20)
-                            .allowsHitTesting(false)
-                            .accessibilityHidden(true)
-                    }
-                }
+            .studioCard()
+            StudioTextEditor(placeholder: "Add a private review", text: $review, isFocused: $isReviewFocused)
                 .accessibilityLabel("Review")
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 12) { buttons }
@@ -56,25 +41,21 @@ struct ReviewSheet: View {
             }
         }
         .padding(24)
-        .readerSheetStyle()
+        .studioSheetStyle()
         .presentationDetents([.medium, .large])
     }
 
     @ViewBuilder private var buttons: some View {
-        Button("Not now", action: onSkip)
-            .font(.capsuleButton)
-            .foregroundStyle(Color.ink)
-            .frame(maxWidth: .infinity, minHeight: 48)
-            .background(Color.cardCream, in: Capsule())
+        Button(action: onSkip) {
+            Text("Not now").frame(maxWidth: .infinity).studioPillLabel()
+        }
+        .buttonStyle(.plain)
         Button {
             onSave(rating, review)
         } label: {
-            Text("Save")
-                .font(.capsuleButton)
-                .foregroundStyle(Color.onAccent)
-                .frame(maxWidth: .infinity, minHeight: 48)
-                .background(Color.accentCoral, in: Capsule())
+            Text("Save").frame(maxWidth: .infinity).studioPillLabel(filled: true)
         }
+        .buttonStyle(.plain)
     }
 }
 

@@ -9,27 +9,21 @@ struct SearchSheet: View {
     @State private var hits: [SearchHit] = []
     @State private var isSearching = false
     @State private var hasSearched = false
+    @FocusState private var isFocused: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             SheetHeader(title: "Search in book")
-            HStack {
-                Image(systemName: "magnifyingglass").foregroundStyle(Color.inkSoft).accessibilityHidden(true)
-                TextField("Search in book", text: $query)
-                    .foregroundStyle(Color.ink)
-                    .autocorrectionDisabled()
-                    .submitLabel(.search)
-            }
-            .padding(.horizontal, 16)
-            .frame(height: 48)
-            .background(Color.cardCream, in: Capsule())
+            StudioSearchField(prompt: "Search in book", text: $query, isFocused: $isFocused)
             Group {
                 if !isAvailable {
                     ContentUnavailableView("Search isn't available", systemImage: "magnifyingglass", description: Text("This book can't be searched."))
                 } else if isSearching {
-                    ProgressView().tint(Color.ink)
+                    ProgressView().tint(Color.studioInk)
                 } else if hasSearched && hits.isEmpty {
-                    ContentUnavailableView("No matches", systemImage: "magnifyingglass")
+                    ContentUnavailableView(
+                        "No matches", systemImage: "magnifyingglass",
+                        description: Text("Try a shorter word, or check the spelling."))
                 } else {
                     results
                 }
@@ -37,8 +31,9 @@ struct SearchSheet: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .padding(24)
-        .readerSheetStyle()
+        .studioSheetStyle()
         .task(id: query) { await run() }
+        .onAppear { isFocused = true }
     }
 
     private var results: some View {
@@ -49,17 +44,20 @@ struct SearchSheet: View {
                         onSelect(hit)
                     } label: {
                         VStack(alignment: .leading, spacing: 4) {
-                            if !hit.chapter.isEmpty {
-                                Text(hit.chapter).font(.chip).foregroundStyle(Color.inkSoft)
+                            HStack(spacing: 8) {
+                                if !hit.chapter.isEmpty { Text(hit.chapter).lineLimit(1) }
+                                if let position = hit.position { Text(position, format: .percent.precision(.fractionLength(0))) }
                             }
-                            Text(snippet(hit)).font(.body).foregroundStyle(Color.ink).multilineTextAlignment(.leading)
+                            .font(.chip)
+                            .foregroundStyle(Color.studioInkSoft)
+                            Text(snippet(hit)).font(.body).foregroundStyle(Color.studioInk).multilineTextAlignment(.leading)
                         }
                         .padding(12)
                         .readerRow(minHeight: 48)
                     }
                 }
                 if hits.count >= BookSearch.hitLimit {
-                    Text("Showing the first \(BookSearch.hitLimit) matches").font(.footnote).foregroundStyle(Color.inkSoft).padding(12)
+                    Text("Showing the first \(BookSearch.hitLimit) matches").font(.footnote).foregroundStyle(Color.studioInkSoft).padding(12)
                 }
             }
         }

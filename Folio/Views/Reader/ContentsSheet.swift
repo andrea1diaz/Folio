@@ -12,21 +12,24 @@ struct ContentsSheet: View {
         VStack(alignment: .leading, spacing: 16) {
             SheetHeader(title: "Contents")
             if isLoading {
-                ProgressView().tint(Color.ink).frame(maxWidth: .infinity, maxHeight: .infinity)
+                ProgressView().tint(Color.studioInk).frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if entries.isEmpty {
                 ContentUnavailableView("No table of contents", systemImage: "list.bullet", description: Text("This book has no table of contents."))
                     .frame(maxHeight: .infinity)
             } else {
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 8) {
-                        let currentID = entries.first { $0.href == currentHref }?.id
-                        ForEach(entries) { entry in row(entry, isCurrent: entry.id == currentID) }
+                let currentID = entries.first { $0.href == currentHref }?.id
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        LazyVStack(alignment: .leading, spacing: 8) {
+                            ForEach(entries) { entry in row(entry, isCurrent: entry.id == currentID) }
+                        }
                     }
+                    .onAppear { if let currentID { proxy.scrollTo(currentID, anchor: .center) } }
                 }
             }
         }
         .padding(24)
-        .readerSheetStyle()
+        .studioSheetStyle()
         .task {
             entries = await load()
             isLoading = false
@@ -41,16 +44,16 @@ struct ContentsSheet: View {
             HStack(spacing: 12) {
                 Image(systemName: isCurrent ? "bookmark.fill" : "book.pages")
                     .font(.subheadline)
-                    .foregroundStyle(isCurrent ? Color.onAccent : Color.ink)
+                    .foregroundStyle(Color.studioInk)
                     .frame(width: 36, height: 36)
-                    .background(isCurrent ? Color.accentCoral : Color.fieldCream, in: Circle())
+                    .studioOutlined(Circle(), fill: isCurrent ? Color.studioSage : Color.studioCream, lineWidth: 1)
                     .accessibilityHidden(true)
                 Text(entry.title)
-                    .font(.rowTitle)
-                    .foregroundStyle(Color.ink)
+                    .font(.studioRowTitle)
+                    .foregroundStyle(Color.studioInk)
                     .multilineTextAlignment(.leading)
                 Spacer(minLength: 8)
-                Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Color.inkSoft).accessibilityHidden(true)
+                Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Color.studioInkSoft).accessibilityHidden(true)
             }
             .padding(.leading, CGFloat(entry.depth) * 20 + 12)
             .padding(.trailing, 16)

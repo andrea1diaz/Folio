@@ -11,21 +11,21 @@ struct BookmarkRow: View {
             Button(action: onSelect) {
                 HStack(spacing: 12) {
                     Image(systemName: "bookmark.fill")
-                        .foregroundStyle(Color.ink)
+                        .foregroundStyle(Color.studioInk)
                         .frame(width: 36, height: 36)
-                        .background(Color.fieldCream, in: Circle())
+                        .studioOutlined(Circle(), fill: .studioCream, lineWidth: 1)
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(bookmark.chapterTitle.isEmpty ? "Bookmark" : bookmark.chapterTitle)
-                            .font(.rowTitle)
-                            .foregroundStyle(Color.ink)
+                            .font(.studioRowTitle)
+                            .foregroundStyle(Color.studioInk)
                             .multilineTextAlignment(.leading)
                         HStack(spacing: 8) {
                             Text(bookmark.position, format: .percent.precision(.fractionLength(0)))
                             Text(bookmark.createdAt, format: .dateTime.day().month().year())
                         }
                         .font(.chip)
-                        .foregroundStyle(Color.inkSoft)
+                        .foregroundStyle(Color.studioInkSoft)
                     }
                     Spacer(minLength: 8)
                 }
@@ -50,13 +50,13 @@ struct BookmarkRow: View {
     #Preview("Bookmark row") {
         BookmarkRow(bookmark: PreviewData.bookmark, onSelect: {}, onDelete: {})
             .padding()
-            .background(Color.pageCream)
+            .background(Color.studioCream)
     }
 
     #Preview("Dark, largest text") {
         BookmarkRow(bookmark: PreviewData.bookmark, onSelect: {}, onDelete: {})
             .padding()
-            .background(Color.pageCream)
+            .background(Color.studioCream)
             .preferredColorScheme(.dark)
             .dynamicTypeSize(.accessibility3)
     }

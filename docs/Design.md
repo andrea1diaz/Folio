@@ -18,7 +18,7 @@ Hex values below are estimates read off the images. Tune them in a preview befor
 - **Library (iPad)**: left rail with icons for Library, Reading, Finished, Shelves, Bookmarks and Settings. Main column: search field, shelf and tag chips, then rows "Currently reading", "Recently added", "Finished". Right panel appears when a book is selected (book info).
 - **Library (iPhone)**: same rows, bottom tab bar with the same five icons.
 - **Book detail**: big 3D cover, title and author, status pill, rating, Fable and Hardcover data cards (score, tags, spice, content warnings as pills), private comment card.
-- **Reader**: chrome hides on tap. Reader themes (paper, sepia, night) follow the same cream and brown family. Toolbar uses round cream buttons.
+- **Reader**: chrome hides on tap. Reader themes (paper, sepia, night) follow the same cream and brown family. The controls are in the studio look (below) and take the page's colors: dark on Night, light on Paper and Sepia, whatever the app's appearance.
 - **Annotations panel**: rows with a round icon badge in the highlight color plus its name, like the profile list rows.
 
 ## Tokens to define (in `AppColors.swift` and `Typography.swift`)
@@ -73,9 +73,11 @@ The library is on the studio look (below).
 - **Rail**: `studioPaper` with an ink edge, the chosen section on a sage circle with an outline
 - **Selecting**: an ink check on a cream ring in the cover's corner, and a `studioPaper` bar along the bottom with an ink top edge and outlined capsule actions
 
-## Studio look (book details and library)
+## Studio look (book details, library, reader and sheets)
 
-A second direction taken from a book page reference (cover on a colored band, a rounded sheet rising under it, outlined capsule buttons) and a studio website reference (sage and cream, thin dark brown outlines, small uppercase typewriter labels on a marker, serif display). The book details and library screens use it, other screens move to it one at a time.
+A second direction taken from a book page reference (cover on a colored band, a rounded sheet rising under it, outlined capsule buttons) and a studio website reference (sage and cream, thin dark brown outlines, small uppercase typewriter labels on a marker, serif display). The book details, library and reader screens use it, with the reader's sheets, Settings and the review sheet (`studioSheetStyle()`, `SheetHeader`). Stats moves to it next.
+
+- **Reader**: round outlined `StudioCircleButton`s over the page with hover and tooltips, the bookmark filled with ink when the page is marked. The top bar has a serif title, the chapter in italic and an outlined percent capsule. The scrubber is a `studioPaper` track with a `studioGold` fill, `studioInkSoft` chapter ticks and a cream thumb. The selection popover, undo toast and "Back to" button are outlined capsules with no shadow
 
 - **Colors**: `studioSage` (band, main button, leading chip), `studioCream` (the sheet), `studioPaper` (outlined cards), `studioInk` and `studioInkSoft` (text and outlines), `studioRed` (the author line), `studioGold` (rating stars), `studioLilac` (the marker behind a section label, mood tiles), `studioSky` (tag tiles). Each has a dark value and a contrast test. Red never sits on sage
 - **Outlines**: 1.5 pt `studioInk` around cards, buttons and the strip, 1 pt around chips (`StudioStroke`, `studioCard()`, `studioPillLabel()`, `StudioCircleButton`). The main round button is filled with ink and its icon in cream

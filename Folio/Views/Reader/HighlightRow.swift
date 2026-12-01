@@ -13,21 +13,21 @@ struct HighlightRow: View {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(spacing: 8) {
                         HighlightSwatch(color: highlight.color, size: 16)
-                        Text(highlight.color.title).font(.chip).foregroundStyle(Color.ink)
+                        Text(highlight.color.title).font(.chip).foregroundStyle(Color.studioInk)
                         if !highlight.chapterTitle.isEmpty {
-                            Text(highlight.chapterTitle).font(.chip).foregroundStyle(Color.inkSoft).lineLimit(1)
+                            Text(highlight.chapterTitle).font(.chip).foregroundStyle(Color.studioInkSoft).lineLimit(1)
                         }
                     }
-                    Text(highlight.quote).font(.subheadline).foregroundStyle(Color.ink).lineLimit(4).multilineTextAlignment(.leading)
+                    Text(highlight.quote).font(.subheadline).foregroundStyle(Color.studioInk).lineLimit(4).multilineTextAlignment(.leading)
                     if !highlight.comment.isEmpty {
                         Label(highlight.comment, systemImage: "text.bubble")
                             .font(.subheadline)
-                            .foregroundStyle(Color.ink)
+                            .foregroundStyle(Color.studioInk)
                             .lineLimit(3)
                             .multilineTextAlignment(.leading)
                             .padding(10)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(Color.fieldCream, in: RoundedRectangle(cornerRadius: CornerRadius.inner))
+                            .background(Color.studioCream, in: RoundedRectangle(cornerRadius: CornerRadius.inner))
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -57,13 +57,13 @@ struct HighlightRow: View {
             HighlightRow(highlight: PreviewData.plainHighlight, onSelect: {}, onComment: {}, onDelete: {})
         }
         .padding()
-        .background(Color.pageCream)
+        .background(Color.studioCream)
     }
 
     #Preview("Dark, largest text") {
         HighlightRow(highlight: PreviewData.annotatedHighlight, onSelect: {}, onComment: {}, onDelete: {})
             .padding()
-            .background(Color.pageCream)
+            .background(Color.studioCream)
             .preferredColorScheme(.dark)
             .dynamicTypeSize(.accessibility3)
     }
