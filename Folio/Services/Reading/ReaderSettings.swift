@@ -19,4 +19,9 @@ struct ReaderSettings: Equatable {
         let stepped = (fontSize / fontSizeStep).rounded() * fontSizeStep
         return min(max(stepped, fontSizeRange.lowerBound), fontSizeRange.upperBound)
     }
+
+    /// Whether one more step by `delta` still changes the size, so the button can be turned off at the limit.
+    static func canStep(_ fontSize: Double, by delta: Double) -> Bool {
+        clamped(fontSize + delta) != clamped(fontSize)
+    }
 }

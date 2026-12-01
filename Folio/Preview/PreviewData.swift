@@ -185,21 +185,24 @@
                     color: .green)
                 store.addBookmark(locatorJSON: "{}", chapterTitle: "Chapter two", position: 0.43)
             }
-            return ReaderAnnotations(store: store, controller: ReaderController(), chapterTitle: { _, title in title ?? "" })
+            return ReaderAnnotations(
+                store: store, controller: ReaderController(), bookTitle: "The Book", authors: "Jane Author",
+                chapterTitle: { _, title in title ?? "" })
         }
 
         static let contents = [
-            ContentsEntry(id: 0, title: "Chapter one", depth: 0, href: "ch1.xhtml", locatorJSON: ""),
-            ContentsEntry(id: 1, title: "A quiet beginning", depth: 1, href: "ch1b.xhtml", locatorJSON: ""),
-            ContentsEntry(id: 2, title: "Chapter two", depth: 0, href: "ch2.xhtml", locatorJSON: ""),
+            ContentsEntry(id: 0, title: "Chapter one", depth: 0, href: "ch1.xhtml", locatorJSON: "", position: 0),
+            ContentsEntry(id: 1, title: "A quiet beginning", depth: 1, href: "ch1b.xhtml", locatorJSON: "", position: 0.2),
+            ContentsEntry(id: 2, title: "Chapter two", depth: 0, href: "ch2.xhtml", locatorJSON: "", position: 0.45),
         ]
 
         static let searchHits = [
             SearchHit(
                 id: 0, chapter: "Chapter one", before: "She kept the letter in the ", match: "drawer", after: " by the window, unread.",
-                locatorJSON: ""),
+                locatorJSON: "", position: 0.12),
             SearchHit(
-                id: 1, chapter: "Chapter two", before: "He opened the ", match: "drawer", after: " and found nothing at all.", locatorJSON: ""),
+                id: 1, chapter: "Chapter two", before: "He opened the ", match: "drawer", after: " and found nothing at all.", locatorJSON: "",
+                position: 0.4),
         ]
 
         static var samples: [Book] {

@@ -18,15 +18,26 @@ final class ReaderAnnotations {
     private(set) var popover: Popover?
     /// The highlight whose comment is being written.
     private(set) var editingComment: Highlight?
+    /// The word or passage open in the dictionary.
+    var lookUp: LookUpTerm?
+    /// Whether the dictionary has the passage the popover is open on, checked once when it opens.
+    private(set) var popoverCanLookUp = false
     @ObservationIgnored private let controller: ReaderController
     @ObservationIgnored private let chapterTitle: (_ href: String, _ title: String?) async -> String
     @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private let bookTitle: String
+    @ObservationIgnored private let authors: String
+    @ObservationIgnored private let hasDefinition: @MainActor (String) -> Bool
 
     init(
-        store: AnnotationStore, controller: ReaderController, defaults: UserDefaults = .standard,
+        store: AnnotationStore, controller: ReaderController, defaults: UserDefaults = .standard, bookTitle: String = "",
+        authors: String = "", hasDefinition: @escaping @MainActor (String) -> Bool = UIReferenceLibraryViewController.dictionaryHasDefinition(forTerm:),
         chapterTitle: @escaping (_ href: String, _ title: String?) async -> String
     ) {
         self.store = store
+        self.hasDefinition = hasDefinition
+        self.bookTitle = bookTitle
+        self.authors = authors
         self.bookmarks = ReaderBookmarks(store: store, controller: controller, chapterTitle: chapterTitle)
         self.controller = controller
         self.defaults = defaults
@@ -59,12 +70,35 @@ final class ReaderAnnotations {
         return store.highlight(id: id)?.comment.isEmpty == false
     }
 
+    /// The text of the selection or the tapped highlight.
+    var popoverQuote: String? {
+        switch popover {
+        case .selection(let selection): selection.quote
+        case .highlight(let id, _): store.highlight(id: id)?.quote
+        case nil: nil
+        }
+    }
+
+    /// The selected or tapped passage with its book and chapter, for sharing.
+    var popoverShareText: String? {
+        let chapter: String? =
+            switch popover {
+            case .selection(let selection): selection.title ?? controller.currentLocation?.title ?? ""
+            case .highlight(let id, _): store.highlight(id: id)?.chapterTitle
+            case nil: nil
+            }
+        guard let quote = popoverQuote, let chapter else { return nil }
+        return QuoteShareText.make(quote: quote, bookTitle: bookTitle, authors: authors, chapter: chapter)
+    }
+
     func select(_ selection: SelectionSnapshot) {
         popover = .selection(selection)
+        popoverCanLookUp = hasDefinition(selection.quote)
     }
 
     func tapHighlight(id: UUID, frame: CGRect?) {
         popover = .highlight(id: id, frame: frame)
+        popoverCanLookUp = popoverQuote.map(hasDefinition) ?? false
     }
 
     func dismissPopover() {
@@ -124,15 +158,15 @@ final class ReaderAnnotations {
     }
 
     func copy() {
-        switch popover {
-        case .selection(let selection):
-            UIPasteboard.general.string = selection.quote
-        case .highlight(let id, _):
-            UIPasteboard.general.string = store.highlight(id: id)?.quote
-        case nil:
-            break
-        }
+        if let quote = popoverQuote { UIPasteboard.general.string = quote }
         dismissPopover()
+    }
+
+    /// Opens the dictionary on the selected or tapped passage.
+    func lookUpPassage() {
+        let quote = popoverQuote
+        dismissPopover()
+        if let quote { lookUp = LookUpTerm(text: quote) }
     }
 
     func deleteHighlight() {

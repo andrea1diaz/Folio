@@ -11,5 +11,6 @@ struct FolioApp: App {
                 .preferredColorScheme(appearance.colorScheme)
         }
         .modelContainer(AppModelContainer.shared)
+        .commands { ReaderCommands() }
     }
 }

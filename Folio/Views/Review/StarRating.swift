@@ -14,7 +14,7 @@ struct StarRating: View {
             ForEach(1...5, id: \.self) { star in
                 Image(systemName: Self.symbol(star: star, rating: rating))
                     .font(.title2)
-                    .foregroundStyle(Color.accentCoral)
+                    .foregroundStyle(Color.studioGold)
                     .frame(width: starSize, height: starSize)
             }
         }
@@ -72,13 +72,13 @@ struct StarRating: View {
             StarRating(rating: .constant(5))
         }
         .padding()
-        .background(Color.cardCream)
+        .background(Color.studioPaper)
     }
 
     #Preview("Dark, largest text") {
         StarRating(rating: .constant(4.5))
             .padding()
-            .background(Color.cardCream)
+            .background(Color.studioPaper)
             .preferredColorScheme(.dark)
             .dynamicTypeSize(.accessibility3)
     }

@@ -23,4 +23,14 @@ extension View {
             .background(filled ? Color.studioSage : Color.studioCream, in: Capsule())
             .overlay(Capsule().strokeBorder(Color.studioInk, lineWidth: lineWidth))
     }
+
+    /// A fill inside a thin ink outline of the same shape, the studio look for capsules, rows and fields.
+    func studioOutlined(_ shape: some InsettableShape, fill: Color, lineWidth: CGFloat = StudioStroke.width) -> some View {
+        background(fill, in: shape).overlay(shape.strokeBorder(Color.studioInk, lineWidth: lineWidth))
+    }
+
+    /// The cream sheet look shared by the studio sheets.
+    func studioSheetStyle() -> some View {
+        presentationBackground(Color.studioCream).presentationCornerRadius(28)
+    }
 }

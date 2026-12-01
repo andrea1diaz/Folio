@@ -105,7 +105,9 @@ struct EPUBNavigatorView: UIViewControllerRepresentable {
             }
             largestSafeInsets.top = max(largestSafeInsets.top, safe.top)
             largestSafeInsets.bottom = max(largestSafeInsets.bottom, safe.bottom)
-            return UIEdgeInsets(top: largestSafeInsets.top + 72, left: 0, bottom: largestSafeInsets.bottom + 88, right: 0)
+            return UIEdgeInsets(
+                top: largestSafeInsets.top + ReaderChrome.topInset, left: 0, bottom: largestSafeInsets.bottom + ReaderChrome.bottomInset,
+                right: 0)
         }
 
         /// The selection gets our own popover, so the system menu stays hidden.

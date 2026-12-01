@@ -61,4 +61,13 @@ final class ReaderController {
         guard let navigator, let locator = LocatorJSON.decode(json) else { return }
         Task { _ = await navigator.go(to: locator, options: NavigatorGoOptions()) }
     }
+
+    /// Goes to a place 0 to 1 through the book, for the progress scrubber.
+    func go(toProgression progression: Double) {
+        guard let navigator else { return }
+        Task {
+            guard let json = await BookPlace.locatorJSON(atProgression: progression, in: navigator.publication) else { return }
+            go(toLocatorJSON: json)
+        }
+    }
 }

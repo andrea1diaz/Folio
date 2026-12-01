@@ -30,6 +30,13 @@ struct ReaderPreferencesTests {
         #expect(ReaderPreferences.make(from: ReaderSettings(fontSize: 1.5)).fontSize == 1.5)
     }
 
+    @Test func aSizeStepIsOffOnlyAtItsLimit() {
+        #expect(ReaderSettings.canStep(1.0, by: ReaderSettings.fontSizeStep))
+        #expect(ReaderSettings.canStep(1.0, by: -ReaderSettings.fontSizeStep))
+        #expect(!ReaderSettings.canStep(2.0, by: ReaderSettings.fontSizeStep))
+        #expect(!ReaderSettings.canStep(0.8, by: -ReaderSettings.fontSizeStep))
+    }
+
     @Test func aForwardTurnThatCannotMoveNearTheEndMeansTheBookEnded() {
         #expect(ReaderController.isEnd(moved: false, forward: true, progress: 0.99))
         #expect(!ReaderController.isEnd(moved: true, forward: true, progress: 0.99))

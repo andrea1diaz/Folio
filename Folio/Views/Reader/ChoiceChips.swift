@@ -23,10 +23,10 @@ struct ChoiceChips<Value: Hashable>: View {
                     if isSelected { Image(systemName: "checkmark").font(.caption.weight(.semibold)) }
                     Text(title(option)).font(.chip)
                 }
-                .foregroundStyle(isSelected ? Color.onAccent : Color.ink)
+                .foregroundStyle(Color.studioInk)
                 .padding(.horizontal, 16)
                 .frame(minHeight: 44)
-                .background(isSelected ? Color.accentCoral : Color.fieldCream, in: Capsule())
+                .studioOutlined(Capsule(), fill: isSelected ? Color.studioSage : Color.studioCream, lineWidth: 1)
             }
             .accessibilityAddTraits(isSelected ? .isSelected : [])
         }
@@ -37,13 +37,13 @@ struct ChoiceChips<Value: Hashable>: View {
     #Preview("Chips") {
         ChoiceChips(options: ReaderTheme.allCases, title: \.title, selection: .constant(.sepia))
             .padding()
-            .background(Color.cardCream)
+            .background(Color.studioPaper)
     }
 
     #Preview("Dark, largest text") {
         ChoiceChips(options: ReaderTheme.allCases, title: \.title, selection: .constant(.sepia))
             .padding()
-            .background(Color.cardCream)
+            .background(Color.studioPaper)
             .preferredColorScheme(.dark)
             .dynamicTypeSize(.accessibility3)
     }

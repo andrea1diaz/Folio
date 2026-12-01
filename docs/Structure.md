@@ -4,7 +4,7 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 
 ## Folio/App
 
-- FolioApp.swift: entry point, opens the shared model container and applies the appearance setting
+- FolioApp.swift: entry point, opens the shared model container, applies the appearance setting and adds the Reader menu
 - ContentView.swift: root view, the section rail (iPad) or bottom bar (iPhone) around the library, and opening an EPUB from Files or the share sheet
 - AppModelContainer.swift: the one SwiftData store, opened with `FolioMigrationPlan`
 
@@ -94,6 +94,8 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 - AnnotationStore.swift: the open book's highlights and bookmarks, loaded once, with add, change, delete, undo and bookmark toggle
 - DeletedAnnotation.swift: everything about the last deleted highlight or bookmark, so undo restores it exactly
 - MarkdownExport.swift: builds a book's highlights, comments and bookmarks as Markdown and writes the temporary file to share
+- HighlightFilter.swift: narrows highlights to a typed search (quote, comment, chapter) and one color
+- QuoteShareText.swift: a passage to share with its book, author and chapter, never the comment
 
 ### Services/Reading
 
@@ -101,16 +103,17 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 - PublicationLoader.swift: opens a DRM-free EPUB with Readium, and the one error for a file that can't be opened
 - EPUBMetadataReader.swift: reads title, authors, language, ISBN and cover from an opened EPUB
 - ReadingProgress.swift: the status a book takes once you start reading it
-- ReaderSettings.swift: text size, page color and layout kept for every book, with their storage keys and defaults
+- ReaderSettings.swift: text size, page color and layout kept for every book, with their storage keys, defaults and whether a size step still moves
 - PublicationBox.swift: lets a Readium publication cross to a background task, used by contents and search
 - ReaderTheme.swift: the page colors paper, sepia and night
 - PageLayout.swift: one page, or two pages when the screen is wide
 - ReaderPreferences.swift: turns the reader settings into Readium preferences
 - LocatorJSON.swift: reads and writes a position as JSON, logging a failure without the position
-- ContentsEntry.swift: one chapter in the contents, with its depth and a position to jump to
-- TableOfContents.swift: a book's chapters flattened in reading order, each with a locator
-- SearchHit.swift: one match with the text around it and a position to jump to
+- ContentsEntry.swift: one chapter in the contents, with its depth, a position to jump to and where its file starts in the book
+- TableOfContents.swift: a book's chapters flattened in reading order, each with a locator and its file's start, plus the chapter name for a place, the previous and next chapter and the scrubber's chapter ticks
+- SearchHit.swift: one match with the text around it, how far into the book it is and a position to jump to
 - BookSearch.swift: searches the whole book and returns up to 200 matches with their surrounding text
+- BookPlace.swift: the locator for a place 0 to 1 through the book, for the progress scrubber
 - ProgressSaver.swift: saves the reading position and progress about a second after the last page turn
 
 ## Folio/Intents
@@ -196,38 +199,48 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 
 ### Settings
 
-- SettingsView.swift: the settings sheet with the yearly reading goal and the Hardcover token
+- SettingsView.swift: the settings sheet in the studio look with the app appearance, the yearly reading goal and the Hardcover token
 
 ### Reader
 
-- ReaderView.swift: the full-screen reader with a close button, the title, the percent read and time left and the bottom bar, hands back the sitting's recap on close, tap the middle to hide them, keyboard shortcuts
+- ReaderView.swift: the full-screen reader with the top bar, the scrubber, the bottom bar and a "Back to" button after a jump, controls dark on the Night page, hands back the sitting's recap on close, tap the middle to hide them
 - EPUBNavigatorView.swift: Readium's EPUB navigator in SwiftUI, tap the edges to turn pages, applies the reader settings
-- ReaderController.swift: what the sheets and keys ask of the navigator: turn a page, go to a position
-- ReaderBottomBar.swift: the round buttons for contents, search and settings
-- ReaderSettingsSheet.swift: text size, page color, pages and the Folio appearance
-- ContentsSheet.swift: the chapters list, the current chapter marked
-- SearchSheet.swift: search in the book with results shown in context
-- ChoiceChips.swift: a row of capsule choices, the chosen one with a checkmark
+- ReaderController.swift: what the sheets and keys ask of the navigator: turn a page, go to a position or a place through the book
+- ReaderTopBar.swift: close, the book and chapter being read, the percent read and time left
+- ReaderChrome.swift: the room the controls take over the page, shared by the text insets and the undo toast
+- ReaderSheetContent.swift: the sheet the reader is showing: contents, search, annotations or reading settings
+- ReadingLookChoices.swift: the page color and pages choices, on cards in the sheet or plain in the Aa popover
+- ReaderBottomBar.swift: the round studio buttons for contents, search, bookmark, annotations and the Aa text options popover, with hover and tooltips
+- ReaderTextOptions.swift: the Aa popover with text size, page color, pages and a link to all reading settings
+- TextSizeStepper.swift: smaller and larger text around the current size, each turned off at its limit
+- ReaderScrubber.swift: the drag track through the book with chapter ticks and a bubble naming where it lands
+- JumpBackButton.swift: "Back to 42%" for a few seconds after a jump
+- ReaderActions.swift: what the Reader menu can do in the open book, handed over as a focused value
+- ReaderCommands.swift: the Reader menu with every Command shortcut, including previous and next chapter
+- DictionarySheet.swift: the system dictionary for a passage, offered only when it has a definition
+- LookUpTerm.swift: a passage to look up, as a sheet item
+- ReaderSettingsSheet.swift: text size, page color and pages on outlined studio cards
+- ContentsSheet.swift: the chapters list, opened at the current chapter, which is marked
+- SearchSheet.swift: search in the book, the field focused on open, results shown in context with their chapter and percent
+- ChoiceChips.swift: a row of outlined studio capsule choices, the chosen one sage with a checkmark
 - StoredReaderSettings.swift: the reader settings as stored, shared by the reader and its settings sheet
-- ReaderCircleButton.swift: the round cream icon button the reader's controls share
-- ReaderRow.swift: the cream rounded row style of the contents and search lists
-- SheetHeader.swift: the title and round close button the reader sheets start with
+- ReaderRow.swift: the outlined paper row style of the reader sheets' lists
+- SheetHeader.swift: the serif title and round studio close button every sheet starts with
 
 - ReaderAnnotations.swift: ties the selection popover, the highlight store and the navigator together
 - ReaderBookmarks.swift: bookmarking the page being read
 - ReaderSheet.swift: the sheets the reader can show
-- ReaderShortcuts.swift: the hardware keyboard shortcuts as invisible buttons
+- ReaderShortcuts.swift: the arrow, space and escape keys as invisible buttons
 - PopoverLayer.swift: puts the selection popover over the page
 - RowMenuLabel.swift: the ellipsis that opens a row's menu
-- ReaderSheetStyle.swift: the cream sheet look the reader's sheets share
 - ReaderLocation.swift: where the reader is now, as plain values
 - SelectionSnapshot.swift: a text selection as plain values
 - HighlightDecorations.swift: turns highlights into Readium decorations
-- SelectionPopover.swift: the color dots, comment, copy and delete capsule over a selection or a tapped highlight
+- SelectionPopover.swift: the color dots, comment, copy, look up, share and delete capsule over a selection or a tapped highlight
 - PopoverPlacement.swift: where the popover goes near a selection, inside the screen
 - UndoToast.swift: the "deleted" message with an Undo button
-- CommentSheet.swift: write or edit the private comment on a highlight
-- AnnotationsSheet.swift: the panel with every highlight and bookmark, jump, delete, comment and export
+- CommentSheet.swift: write or edit the private comment on a highlight, asks before dropping typed changes, Command-Return saves
+- AnnotationsSheet.swift: the panel with every highlight and bookmark, search and a color filter for highlights, jump, delete, comment and export
 - HighlightRow.swift: one highlight in the panel
 - BookmarkRow.swift: one bookmark in the panel
 
@@ -242,7 +255,9 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 - CardSurface.swift: the padded cream card and the small capsule action the book info and settings cards share
 - FlowLayout.swift: places chips in rows that wrap
 - TagChip.swift: a read-only outlined studio capsule for a tag, mood or warning
-- StudioSurface.swift: the studio outline width, the outlined paper card and the outlined capsule action
+- StudioSurface.swift: the studio outline width, the outlined paper card, the outlined capsule action, any shape filled inside an ink outline and the cream sheet look
+- StudioSearchField.swift: the outlined capsule search field used inside studio sheets
+- StudioTextEditor.swift: the outlined text box with a placeholder for comments and reviews
 - StudioLabel.swift: a small uppercase typewriter label, on a lilac marker when it heads a section
 - StudioCircleButton.swift: a round outlined studio icon button, filled with ink for the main action, and its face for menus
 - ReadingStatus+Style.swift: label, symbol and color of each reading status

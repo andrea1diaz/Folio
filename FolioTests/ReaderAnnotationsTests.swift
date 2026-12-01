@@ -20,10 +20,13 @@ final class ReaderAnnotationsTests {
         UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName)
     }
 
-    private func annotations(controller: ReaderController = ReaderController()) -> ReaderAnnotations {
+    private func annotations(
+        controller: ReaderController = ReaderController(), hasDefinition: @escaping @MainActor (String) -> Bool = { _ in true }
+    ) -> ReaderAnnotations {
         ReaderAnnotations(
             store: AnnotationStore(bookID: bookID, context: container.mainContext), controller: controller,
-            defaults: defaults, chapterTitle: { _, title in title ?? "Looked up" })
+            defaults: defaults, bookTitle: "The Book", authors: "Jane Author", hasDefinition: hasDefinition,
+            chapterTitle: { _, title in title ?? "Looked up" })
     }
 
     private func selection(title: String? = nil) -> SelectionSnapshot {
@@ -128,5 +131,50 @@ final class ReaderAnnotationsTests {
         _ = await (first, second)
 
         #expect(annotations.store.bookmarks.count == 1)
+    }
+
+    @Test func sharingAHighlightNamesTheBookAndChapterButNeverTheComment() async throws {
+        let annotations = annotations()
+        await annotations.highlight(selection(title: "One"), color: .green)
+        let highlight = try #require(annotations.store.highlights.first)
+        annotations.setComment("Private thought", for: highlight)
+
+        annotations.tapHighlight(id: highlight.id, frame: nil)
+
+        let text = try #require(annotations.popoverShareText)
+        #expect(text == "“Hello”\n\nThe Book by Jane Author, One")
+        #expect(!text.contains("Private thought"))
+    }
+
+    @Test func lookingUpASelectionOpensTheDictionaryAndClosesThePopover() {
+        let annotations = annotations()
+        annotations.select(selection())
+
+        annotations.lookUpPassage()
+
+        #expect(annotations.lookUp == LookUpTerm(text: "Hello"))
+        #expect(annotations.popover == nil)
+    }
+
+    @Test func sharingASelectionUsesItsTitleElseTheChapterBeingRead() throws {
+        let controller = ReaderController()
+        controller.currentLocation = ReaderLocation(locatorJSON: "{}", href: "ch1.xhtml", title: "Reading now", position: 0.2)
+        let annotations = annotations(controller: controller)
+
+        annotations.select(selection(title: "From the selection"))
+        #expect(annotations.popoverShareText == "“Hello”\n\nThe Book by Jane Author, From the selection")
+
+        annotations.select(selection())
+        #expect(annotations.popoverShareText == "“Hello”\n\nThe Book by Jane Author, Reading now")
+    }
+
+    @Test func lookUpIsOfferedOnlyWhenTheDictionaryHasThePassage() {
+        let annotations = annotations(hasDefinition: { $0 == "Hello" })
+
+        annotations.select(selection())
+        #expect(annotations.popoverCanLookUp)
+
+        annotations.select(SelectionSnapshot(locatorJSON: "{}", quote: "A whole long sentence", href: "ch1.xhtml", title: nil, position: 0.2, frame: nil))
+        #expect(!annotations.popoverCanLookUp)
     }
 }
