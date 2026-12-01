@@ -29,7 +29,7 @@ struct SchemaMigrationTests {
 
     @Test func aVersionOneStoreOpensWithHighlightsAndBookmarks() throws {
         try migrate(from: SchemaV1.self) { context in
-            context.insert(Book(title: "Fourth Wing"))
+            context.insert(SchemaV1.Book(title: "Fourth Wing"))
         } check: { context in
             context.insert(Highlight(bookID: UUID(), locatorJSON: "{}", quote: "q", chapterTitle: "c", color: .violet, position: 0.5))
             context.insert(Bookmark(bookID: UUID(), locatorJSON: "{}", chapterTitle: "c", position: 0.5))
@@ -43,7 +43,7 @@ struct SchemaMigrationTests {
 
     @Test func aVersionTwoStoreOpensWithReadingSessions() throws {
         try migrate(from: SchemaV2.self) { context in
-            context.insert(Book(title: "Fourth Wing"))
+            context.insert(SchemaV1.Book(title: "Fourth Wing"))
             context.insert(Highlight(bookID: UUID(), locatorJSON: "{}", quote: "q", chapterTitle: "c", color: .blue, position: 0.5))
         } check: { context in
             context.insert(ReadingSession(bookID: UUID(), startedAt: .now, stars: 4))
@@ -71,7 +71,7 @@ struct SchemaMigrationTests {
 
     @Test func aVersionFourStoreOpensWithReadingDays() throws {
         try migrate(from: SchemaV4.self) { context in
-            context.insert(Book(title: "Fourth Wing"))
+            context.insert(SchemaV1.Book(title: "Fourth Wing"))
             context.insert(SchemaV4.BookDataSnapshot(bookID: UUID(), source: .fable, tags: ["Fantasy"]))
         } check: { context throws in
             ReadingDayStore.add(seconds: 120, pages: 2, progress: 0.01, bookID: UUID(), context: context)
@@ -106,6 +106,28 @@ struct SchemaMigrationTests {
             let snapshot = try context.fetch(FetchDescriptor<BookDataSnapshot>()).first
             #expect(snapshot?.moods == ["Dark"])
             #expect(snapshot?.synopsis == "")
+        }
+    }
+
+    @Test func aVersionSevenStoreOpensWithTitlesNotMarkedEdited() throws {
+        try migrate(from: SchemaV7.self) { context in
+            context.insert(SchemaV1.Book(title: "Fourth Wing"))
+        } check: { context throws in
+            let book = try context.fetch(FetchDescriptor<Book>()).first
+            #expect(book?.title == "Fourth Wing")
+            #expect(book?.titleEdited == false)
+        }
+    }
+
+    @Test func aVersionEightStoreOpensWithAnEmptyAsin() throws {
+        try migrate(from: SchemaV8.self) { context in
+            let book = SchemaV8.Book(title: "Unbound")
+            book.titleEdited = true
+            context.insert(book)
+        } check: { context throws in
+            let book = try context.fetch(FetchDescriptor<Book>()).first
+            #expect(book?.titleEdited == true)
+            #expect(book?.asin == "")
         }
     }
 }

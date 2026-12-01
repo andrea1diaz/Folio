@@ -13,7 +13,7 @@ struct BookTimeCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Time by book").font(.rowTitle).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
+            StudioLabel("Time by book", marked: true)
             ForEach(rows) { row in
                 Button {
                     open(row.book)
@@ -23,11 +23,11 @@ struct BookTimeCard: View {
                             title: row.book.title, coverURL: LibraryStorage.shared.coverURL(fileName: row.book.coverFileName),
                             accentRGB: row.book.accentRGB, showsRibbon: false, width: 44)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(row.book.title).font(.rowTitle).foregroundStyle(Color.ink).lineLimit(2)
-                            Text(detail(row.pace)).font(.footnote).foregroundStyle(Color.inkSoft)
+                            Text(row.book.title).font(.studioRowTitle).foregroundStyle(Color.studioInk).lineLimit(2)
+                            Text(detail(row.pace)).font(.footnote).foregroundStyle(Color.studioInkSoft)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        Image(systemName: "chevron.right").font(.chip).foregroundStyle(Color.inkSoft)
+                        Image(systemName: "chevron.right").font(.chip).foregroundStyle(Color.studioInkSoft)
                     }
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())
@@ -39,7 +39,7 @@ struct BookTimeCard: View {
                 .accessibilityAddTraits(.isButton)
             }
         }
-        .cardSurface()
+        .studioCard(padding: 20)
     }
 
     private func detail(_ pace: BookPace, spoken: Bool = false) -> String {

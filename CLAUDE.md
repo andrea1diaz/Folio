@@ -25,7 +25,7 @@ The look is in `docs/Design.md`: warm cream pages, rounded cards, one coral acce
 4. Pages sit on flat `pageCream`, cards use `cardCream`, inputs and chips on a card use `fieldCream`. No gradients except the hero card, no material and no shadows inside scroll views
 5. Corner radii come from `CornerRadius`, chips, pills and round buttons are capsules
 6. System font with text styles, never fixed point sizes. Titles, numbers, chips and capsule buttons use the `Typography` tokens (SF Rounded), never `design: .rounded` in a view. Two weights, regular and semibold, sentence case
-7. Book covers are always drawn by `BookCoverView`, with the accent color derived from the cover at import, never typed by hand
+7. Book covers are always drawn by `BookCoverView` in the studio look (ink outlines, `StudioStroke.fine` under 96 pt, `studioCoverFace` when there is no image), with the accent color derived from the cover at import, never typed by hand
 8. Every new screen or row has a light preview and a "Dark, largest text" preview, look at both before calling it done
 
 ## Project Overview
@@ -59,7 +59,7 @@ The store is versioned (`Models/Schema/`). The latest `SchemaVn` names the live 
 
 ## Privacy
 
-Local-first. The private comment, highlights and comments never leave the device, except in a Markdown export the person chooses to share. Only an ISBN goes to a book data source, once when a book is imported and each time its details open or the person pulls them down to refresh, never while typing or in the library list. A book with no ISBN sends its title and author to Open Library's search, only to find one. Fable's public book pages and Open Library are read without an account. The one credential is the Hardcover token the person pastes in Settings: it lives in the Keychain only, goes only to api.hardcover.app, and is never logged
+Local-first. The private comment, highlights and comments never leave the device, except in a Markdown export the person chooses to share. Only an ISBN goes to a book data source (and to Fable a Kindle ASIN when the book has one, for books Fable lists only by it), once when a book is imported and each time its details open or the person pulls them down to refresh, never while typing or in the library list. A book with no ISBN, or one Fable or Hardcover has nothing for, sends its title and author to Open Library's search, only to find an ISBN or the other editions' ISBNs. Fable's public book pages and Open Library are read without an account. The one credential is the Hardcover token the person pastes in Settings: it lives in the Keychain only, goes only to api.hardcover.app, and is never logged
 
 ## Where to look
 

@@ -103,6 +103,23 @@ struct PaletteContrastTests {
         }
     }
 
+    /// Covers picked from very dark, very light and saturated images, and the no-accent fallback.
+    static let coverAccents: [(String, Color)] = [
+        ("near black", Color(uiColor: UIColor(hex: 0x121212))), ("white", Color(uiColor: UIColor(hex: 0xFFFFFF))),
+        ("red", Color(uiColor: UIColor(hex: 0xD02020))), ("yellow", Color(uiColor: UIColor(hex: 0xF0D020))),
+        ("blue", Color(uiColor: UIColor(hex: 0x1030C0))), ("fallback", .studioInkSoft),
+    ]
+
+    @Test(arguments: appearances)
+    func inkReadsOnACoverWithoutAnImage(style: Appearance) {
+        for (name, accent) in Self.coverAccents {
+            let ratio = contrast(.studioInk, .studioCoverFace(accent), style)
+            #expect(ratio >= 4.5, "ink on the \(name) placeholder: \(ratio)")
+        }
+        let ribbon = contrast(.studioRed, .studioCream, style)
+        #expect(ribbon >= 3, "ribbon on cream: \(ribbon)")
+    }
+
     @Test func increaseContrastNeverWeakensInk() {
         for (name, surface) in Self.surfaces {
             for style in [UIUserInterfaceStyle.light, .dark] {

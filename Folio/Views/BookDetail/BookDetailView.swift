@@ -12,6 +12,7 @@ struct BookDetailView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.looksUpBookData) private var looksUpBookData
     @State private var isReading = false
+    @State private var isEditing = false
     @State private var finishedBook: FinishedBook?
     @State private var pace = BookPace([])
     @State private var recap: SittingRecap?
@@ -45,7 +46,7 @@ struct BookDetailView: View {
                 .padding(.top, Self.coverTop)
             }
         }
-        .refreshable { await lookUp() }
+        .refreshable { await lookUp(thorough: true) }
         .background {
             VStack(spacing: 0) {
                 Color.studioSage
@@ -61,6 +62,8 @@ struct BookDetailView: View {
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Menu {
+                    Button("Edit details", systemImage: "pencil") { isEditing = true }
+                    Divider()
                     if book.status != .finished {
                         Button("Mark as finished", systemImage: ReadingStatus.finished.symbol, action: markFinished)
                     }
@@ -77,6 +80,13 @@ struct BookDetailView: View {
         }
         .fullScreenCover(isPresented: $isReading) {
             ReaderView(book: book) { recap = $0.isWorthShowing ? $0 : nil }
+        }
+        .sheet(isPresented: $isEditing) {
+            EditBookSheet(book: book) { needsNewBookData in
+                guard needsNewBookData else { return }
+                lookup.load(book, context: context)
+                Task { await lookUp() }
+            }
         }
         .recapToast($recap)
         .onAppear(perform: loadPace)
@@ -103,7 +113,7 @@ struct BookDetailView: View {
             if pace.seconds > 0 { reading }
             BookReviewSection(book: book, refreshID: reviewVersion)
             if lookup.showsBookInfo { BookDataSection(lookup: lookup, filterLibrary: filterLibrary) }
-            if !book.language.isEmpty || !book.isbn.isEmpty { details }
+            if !book.language.isEmpty || !book.isbn.isEmpty || !book.asin.isEmpty { details }
         }
         .frame(maxWidth: 560)
         .padding(.horizontal, 24)
@@ -251,6 +261,7 @@ struct BookDetailView: View {
                     detailRow("Language", Locale.current.localizedString(forLanguageCode: book.language) ?? book.language)
                 }
                 if !book.isbn.isEmpty { detailRow("ISBN", book.isbn) }
+                if !book.asin.isEmpty { detailRow("ASIN", book.asin) }
             }
             .studioCard()
         }
@@ -272,9 +283,9 @@ struct BookDetailView: View {
         .accessibilityLabel("\(title), \(value)")
     }
 
-    private func lookUp() async {
+    private func lookUp(thorough: Bool = false) async {
         guard looksUpBookData else { return }
-        let answered = await lookup.refresh(book, tokens: tokens, context: context)
+        let answered = await lookup.refresh(book, tokens: tokens, context: context, thorough: thorough)
         UIAccessibility.post(notification: .announcement, argument: answered ? "Book info loaded" : "Couldn't load book info")
     }
 

@@ -10,7 +10,7 @@ final class BookDataLookup {
     private let client: any HTTPClient
     /// The lookup that is running and its book. It belongs to this object, not to the view task that started it, so a task
     /// cancelled while the screen settles neither drops the answers nor blocks the next caller for that book.
-    @ObservationIgnored private var running: (bookID: UUID, task: Task<Bool, Never>)?
+    @ObservationIgnored private var running: (bookID: UUID, query: BookQuery, task: Task<Bool, Never>)?
 
     private(set) var snapshots: [BookDataSnapshot] = []
     private(set) var headline = BookHeadline()
@@ -42,21 +42,27 @@ final class BookDataLookup {
         couldNotReach = !isLoading && snapshots.isEmpty && notices.values.contains(.failed)
     }
 
-    /// One lookup per book at a time, shared by every caller. Returns false when no source answered at all.
+    /// One lookup per book at a time, shared by every caller asking about the same details. One started before the
+    /// details were edited is waited out, then the book is looked up again. A thorough one, such as a pull to refresh,
+    /// searches the other editions even after a recent miss. Returns false when no source answered at all.
     @discardableResult
-    func refresh(_ book: Book, tokens: any TokenStore, context: ModelContext) async -> Bool {
-        if let running, running.bookID == book.id { return await running.task.value }
+    func refresh(_ book: Book, tokens: any TokenStore, context: ModelContext, thorough: Bool = false) async -> Bool {
         let bookID = book.id
+        let query = BookQuery(book)
+        while let running, running.bookID == bookID {
+            if running.query == query { return await running.task.value }
+            _ = await running.task.value
+        }
         let task = Task {
-            let answered = await perform(book, tokens: tokens, context: context)
+            let answered = await perform(book, query: query, tokens: tokens, context: context, thorough: thorough)
             if running?.bookID == bookID { running = nil }
             return answered
         }
-        running = (bookID, task)
+        running = (bookID, query, task)
         return await task.value
     }
 
-    private func perform(_ book: Book, tokens: any TokenStore, context: ModelContext) async -> Bool {
+    private func perform(_ book: Book, query: BookQuery, tokens: any TokenStore, context: ModelContext, thorough: Bool) async -> Bool {
         isLoading = true
         updateVisibility()
         defer {
@@ -64,11 +70,12 @@ final class BookDataLookup {
             updateVisibility()
         }
         let bookID = book.id
-        let firstMatch = !BookDataStore.snapshots(for: bookID, context: context).contains(where: \.isFound)
-        let query = BookQuery(title: book.title, authors: book.authors, isbn: book.isbn)
-        let results = await BookDataFetcher(client: client, tokens: tokens).fetch(query)
-        // The book can be deleted while the sources answer.
-        guard !book.isDeleted, book.modelContext != nil else { return false }
+        let stored = BookDataStore.snapshots(for: bookID, context: context)
+        let firstMatch = !stored.contains(where: \.isFound)
+        let hints = BookDataHints(stored, thorough: thorough)
+        let results = await BookDataFetcher(client: client, tokens: tokens).fetch(query, hints: hints)
+        // The book can be deleted or its details edited while the sources answer.
+        guard !book.isDeleted, book.modelContext != nil, BookQuery(book) == query else { return false }
         BookDataStore.store(results, for: bookID, context: context)
         if firstMatch { useMatchedTitle(from: results, for: book, context: context) }
         notices = results.filter { [.needsToken, .tokenRejected, .failed].contains($0.value) }
@@ -77,15 +84,18 @@ final class BookDataLookup {
     }
 
     /// The first time a source finds the book, its title becomes the source's own, without a series, when that is
-    /// shorter: "Book: extra info (series)" becomes "Book". Later lookups leave the title alone, so a rename sticks.
+    /// shorter: "Book: extra info (series)" becomes "Book". Later lookups and a title the person typed are left alone.
     private func useMatchedTitle(from results: [BookDataSource: BookDataOutcome], for book: Book, context: ModelContext) {
         let matched = BookDataSource.allCases.lazy.compactMap { source -> String? in
             guard case .found(let data) = results[source] else { return nil }
             let title = BookMatcher.shownTitle(fromSource: data.matchedTitle)
             return title.isEmpty ? nil : title
         }.first
-        guard let matched, matched.count < book.title.count, BookMatcher.titlesMatch(book.title, matched) else { return }
-        BookActions.rename(book, to: matched, context: context)
+        guard !book.titleEdited, let matched, matched.count < book.title.count, BookMatcher.titlesMatch(book.title, matched) else {
+            return
+        }
+        book.title = matched
+        context.saveOrLog()
     }
 }
 

@@ -7,7 +7,7 @@ enum SchemaV4: VersionedSchema {
     static let versionIdentifier = Schema.Version(4, 0, 0)
 
     static var models: [any PersistentModel.Type] {
-        [Book.self, Highlight.self, Bookmark.self, ReadingSession.self, SchemaV4.BookDataSnapshot.self]
+        [SchemaV1.Book.self, Highlight.self, Bookmark.self, ReadingSession.self, SchemaV4.BookDataSnapshot.self]
     }
 
     /// `BookDataSnapshot` before moods, also used by `SchemaV5`.
