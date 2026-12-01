@@ -215,7 +215,7 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 ### Reader
 
 - ReaderView.swift: the full-screen reader with the top bar, the scrubber, the bottom bar and a "Back to" button after a jump, controls dark on the Night page, hands back the sitting's recap on close, tap the middle to hide them
-- EPUBNavigatorView.swift: Readium's EPUB navigator in SwiftUI, tap the edges to turn pages, applies the reader settings
+- EPUBNavigatorView.swift: Readium's EPUB navigator in SwiftUI, tap the edges to turn pages, applies the reader settings, keeps the side margins fixed whatever the text size
 - ReaderController.swift: what the sheets and keys ask of the navigator: turn a page (and say whether it moved), go to a position or a place through the book
 - ReaderTopBar.swift: close, the book and chapter being read, the percent read and time left
 - ReaderChrome.swift: the room the controls take over the page, shared by the text insets and the undo toast
