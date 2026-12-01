@@ -20,79 +20,84 @@ struct StatsView: View {
     @State private var detailBook: Book?
     @State private var timeTiles: [StatTileContent] = []
     @State private var readTiles: [StatTileContent] = []
+    @State private var bookTraits: [UUID: LibraryFacts.Traits] = [:]
+    @State private var traits = StatsTraits()
+    @State private var subtitle = ""
+    @State private var pace: String?
+    @State private var recap: StatsRecap?
+    @State private var footnotes: [String] = []
     // Set with the counted stats, not from the chip, so a redraw between the tap and the count never mixes the two.
-    @State private var isYear = false
-    @State private var isThisYear = false
-    @State private var periodName = ""
+    @State private var periodText = StatsPeriodText()
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                if hasLoaded && records.isEmpty && days.isEmpty {
-                    ContentUnavailableView(
-                        "No reading yet", systemImage: "chart.bar",
-                        description: Text("Read a few pages or finish a book to see your stats."))
-                } else if hasLoaded {
-                    ChoiceChips(options: years.map(StatsPeriod.year) + [.all], title: title, selection: $period)
-                    StatsHeroCard(booksFinished: stats.booksFinished, periodName: periodName, goal: isThisYear ? goal : 0)
-                    if isThisYear && goal == 0 {
-                        Button("Set a yearly goal", systemImage: "target") { showsSettings = true }
-                            .cardPillLabel()
-                            .buttonStyle(.plain)
-                    }
-                    timeTileGrid
-                    if stats.reading.pages > 0 {
-                        Text("A page is about 1,000 characters of text, so it stays the same at any text size and won't match the pages you turn.")
-                            .font(.footnote).foregroundStyle(Color.inkSoft)
-                    }
-                    if let countedFrom {
-                        Text("Time is counted from \(countedFrom.formatted(date: .abbreviated, time: .omitted)). Books read before then have none.")
-                            .font(.footnote).foregroundStyle(Color.inkSoft)
-                    }
-                    ViewThatFits(in: .horizontal) {
-                        HStack(alignment: .top, spacing: 12) { tiles(readTiles) }
-                        VStack(spacing: 12) { tiles(readTiles) }
-                    }
-                    if stats.reading.seconds > 0 {
-                        StatsBucketChart(kind: .time, buckets: stats.timeBuckets, busiest: stats.busiestTimeBucket, isMonthly: isYear)
-                    }
-                    if !bookRows.isEmpty { BookTimeCard(rows: bookRows) { detailBook = $0 } }
-                    StatsBucketChart(kind: .books, buckets: stats.buckets, busiest: stats.busiestBucket, isMonthly: isYear)
-                    if stats.ratedCount > 0 { RatingSpreadChart(spread: stats.ratingSpread) }
-                }
+            VStack(spacing: 0) {
+                StatsHeader(subtitle: subtitle, recap: recap)
+                    // Pulling the page down past the top shows sage above the band, not cream.
+                    .background(alignment: .top) { Color.studioSage.frame(height: 800).offset(y: -800) }
+                content
+                    .frame(maxWidth: 720)
+                    .padding(24)
+                    .frame(maxWidth: .infinity)
             }
-            .frame(maxWidth: 720)
-            .padding(24)
-            .frame(maxWidth: .infinity)
         }
-        .background(Color.pageCream)
+        .background(Color.studioCream.ignoresSafeArea())
         .navigationTitle("Reading stats")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar(removing: .title)
         .toolbar(.visible, for: .navigationBar)
+        .toolbarBackground(Color.studioSage, for: .navigationBar)
+        .toolbarBackground(.visible, for: .navigationBar)
+        .tint(Color.studioInk)
         .sheet(isPresented: $showsSettings) { SettingsView() }
         .navigationDestination(item: $detailBook) { BookDetailView(book: $0) }
         .task { load() }
         .onChange(of: period) { rebuild() }
+        .onChange(of: goal) { rebuild() }
+    }
+
+    @ViewBuilder private var content: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            if hasLoaded && records.isEmpty && days.isEmpty {
+                ContentUnavailableView(
+                    "No reading yet", systemImage: "chart.bar",
+                    description: Text("Read a few pages or finish a book to see your stats."))
+            } else if hasLoaded {
+                ChoiceChips(options: years.map(StatsPeriod.year) + [.all], title: StatsPeriodText.chipTitle, selection: $period)
+                StatsHeroCard(
+                    booksFinished: stats.booksFinished, periodName: periodText.name, goal: periodText.isThisYear ? goal : 0, pace: pace)
+                if periodText.isThisYear && goal == 0 {
+                    Button("Set a yearly goal", systemImage: "target") { showsSettings = true }
+                        .studioPillLabel(lineWidth: 1)
+                        .buttonStyle(.plain)
+                }
+                timeTileGrid
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .top, spacing: 12) { StatTile.each(readTiles) }.fixedSize(horizontal: false, vertical: true)
+                    VStack(spacing: 12) { StatTile.each(readTiles) }
+                }
+                StatsBucketChart(kind: .books, buckets: stats.buckets, busiest: stats.busiestBucket, isMonthly: periodText.isYear)
+                if stats.reading.seconds > 0 {
+                    StatsBucketChart(kind: .time, buckets: stats.timeBuckets, busiest: stats.busiestTimeBucket, isMonthly: periodText.isYear)
+                }
+                if !bookRows.isEmpty { BookTimeCard(rows: bookRows) { detailBook = $0 } }
+                if !traits.isEmpty { StatsTraitsCard(traits: traits) }
+                if stats.ratedCount > 0 { RatingSpreadChart(spread: stats.ratingSpread) }
+                ForEach(footnotes, id: \.self) { Text($0).font(.footnote).foregroundStyle(Color.studioInkSoft) }
+            }
+        }
     }
 
     /// Four tiles in a row when they fit, two by two, then one above the other.
     private var timeTileGrid: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(alignment: .top, spacing: 12) { tiles(timeTiles) }
+            HStack(alignment: .top, spacing: 12) { StatTile.each(timeTiles) }.fixedSize(horizontal: false, vertical: true)
             VStack(spacing: 12) {
-                HStack(alignment: .top, spacing: 12) { tiles(Array(timeTiles.prefix(2))) }
-                HStack(alignment: .top, spacing: 12) { tiles(Array(timeTiles.dropFirst(2))) }
+                HStack(alignment: .top, spacing: 12) { StatTile.each(Array(timeTiles.prefix(2))) }.fixedSize(horizontal: false, vertical: true)
+                HStack(alignment: .top, spacing: 12) { StatTile.each(Array(timeTiles.dropFirst(2))) }.fixedSize(horizontal: false, vertical: true)
             }
-            VStack(spacing: 12) { tiles(timeTiles) }
+            VStack(spacing: 12) { StatTile.each(timeTiles) }
         }
-    }
-
-    private func tiles(_ contents: [StatTileContent]) -> some View {
-        ForEach(contents) { StatTile($0) }
-    }
-
-    private func title(_ period: StatsPeriod) -> String {
-        if case .year(let year) = period { String(year) } else { "All time" }
     }
 
     /// Counts the period, writes the tiles and looks up the five books with the most time in it.
@@ -100,28 +105,37 @@ struct StatsView: View {
         let interval = AppLog.signposter.beginInterval("Stats rebuild")
         defer { AppLog.signposter.endInterval("Stats rebuild", interval) }
         stats = ReadingStats.make(records, days: days, period: period)
-        if case .year(let year) = period {
-            isYear = true
-            isThisYear = year == Calendar.current.component(.year, from: .now)
-            periodName = "in \(String(year))"
-        } else {
-            isYear = false
-            isThisYear = false
-            periodName = "all time"
-        }
+        periodText = StatsPeriodText(period)
+        pace = periodText.isThisYear ? ReadingGoal.paceText(books: stats.booksFinished, goal: goal) : nil
         timeTiles = StatsTiles.time(stats, streak: streak)
         readTiles = StatsTiles.reads(stats)
+        traits = StatsTraits.make(books: stats.finishedBookIDs, traits: bookTraits)
         bookRows = stats.books.prefix(5).compactMap { time in
             BookLookup.book(id: time.bookID, context: context).map { BookTimeCard.Row(book: $0, pace: time.pace) }
         }
+        footnotes = [
+            stats.reading.pages > 0
+                ? "A page is about 1,000 characters of text, so it stays the same at any text size and won't match the pages you turn."
+                : nil,
+            countedFrom.map { "Time is counted from \($0.formatted(date: .abbreviated, time: .omitted)). Books read before then have none." },
+        ].compactMap(\.self)
+        recap =
+            records.isEmpty && days.isEmpty
+            ? nil
+            : StatsRecap(
+                title: periodText.recapTitle, booksFinished: stats.booksFinished, periodName: periodText.name,
+                goal: periodText.isThisYear ? goal : 0, tiles: timeTiles)
     }
 
     private func load() {
         records = StatsLoader.records(context: context)
         days = ReadingDayStore.records(since: nil, context: context)
+        bookTraits = LibraryFacts.traits(context: context)
         streak = ReadingStreak.make(days: days.map(\.day))
         let firstDay = days.map(\.day).min()
         countedFrom = firstDay.flatMap { first in records.contains { $0.finishedAt < first } ? first : nil }
+        let firstRead = (records.map(\.finishedAt) + days.map(\.day)).min()
+        subtitle = firstRead.map { "Reading since \($0.formatted(.dateTime.month(.wide).year()))" } ?? ""
         years = ReadingStats.years(in: records, days: days)
         // Coming back from a book keeps the year picked, unless it has nothing left to show.
         let keepsPeriod = hasLoaded && (period == .all || years.contains { StatsPeriod.year($0) == period })

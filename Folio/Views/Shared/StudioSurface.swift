@@ -31,6 +31,16 @@ extension View {
         background(fill, in: shape).overlay(shape.strokeBorder(Color.studioInk, lineWidth: lineWidth))
     }
 
+    /// The sage band a studio screen opens with, rounded and edged in ink along the bottom.
+    func studioBand() -> some View {
+        let band = UnevenRoundedRectangle(bottomLeadingRadius: CornerRadius.sheet, bottomTrailingRadius: CornerRadius.sheet)
+        return background(Color.studioSage, in: band)
+            .overlay(alignment: .bottom) {
+                band.stroke(Color.studioInk, lineWidth: StudioStroke.width)
+                    .mask(alignment: .bottom) { Rectangle().frame(height: CornerRadius.sheet + StudioStroke.width) }
+            }
+    }
+
     /// The cream sheet look shared by the studio sheets.
     func studioSheetStyle() -> some View {
         presentationBackground(Color.studioCream).presentationCornerRadius(28)

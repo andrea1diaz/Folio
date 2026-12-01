@@ -53,7 +53,7 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 - BookShelf.swift: builds the shelves (New, Recently added, Finished as rows, or a grid) for a section, a search, a sort and a filter, a row opened whole with View all, the count line, and the other books in progress beside the Continue book
 - LibraryGreeting.swift: the greeting for the time of day and the line counting books, books in progress and the streak
 - LibraryCategory.swift: the category row's tiles, the sections that hold books then the most common moods and tags, with counts
-- LibraryFacts.swift: loads the rating of each book's latest read-through, its tags, moods, warnings and spice from the book data, and which books were ever looked up, in predicate fetches
+- LibraryFacts.swift: loads the rating of each book's latest read-through, its tags, moods, warnings and spice from the book data, and which books were ever looked up, in predicate fetches. The traits alone load on their own for the stats
 - LibrarySelection.swift: the books ticked while the library is selecting
 - BookLookup.swift: finds a book by id or title, the one to continue and recent ones, for Siri, Shortcuts and the router
 - BookActions.swift: renames a book, saves its edited details (dropping book data a new ISBN or ASIN, or title and authors without one, makes stale), marks one or several books finished or unread, and deletes one or several with their files, annotations, reading log and book data
@@ -81,7 +81,7 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 
 ### Services/Stats
 
-- ReadingStats.swift: counts finished reads into books, days, average rating, a rating spread and per month or year buckets, and reading days into time, pages, pace, time per month or year and time per book, for a year or all time
+- ReadingStats.swift: counts finished reads into books, days, average rating, a rating spread, per month or year buckets and the books finished, and reading days into time, pages, pace, time per month or year, time per book and the favourite weekday, for a year or all time
 - StatsLoader.swift: reads the finished read-throughs the stats are counted from
 - ReadingActivity.swift: adds up a sitting's time (a page counts at most 5 minutes) and the pages moved forward, jumps left out, and when the time was read. Pure
 - ReadingTimeTracker.swift: one per open book, feeds `ReadingActivity` and writes today's row every 30 seconds and on pause
@@ -89,6 +89,8 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 - DayRecord.swift: one day of reading in one book as plain values
 - BookTime.swift: the time and pace of one book in a period
 - StatsTiles.swift: the words of the stats screen's tiles, built once per period
+- StatsPeriodText.swift: how the stats name the period shown (year or all time, this year, the recap title, the chip)
+- StatsTraits.swift: the moods and tags most common among a period's finished books, from the stored book data
 - HomeStats.swift: what the library shows of the stats, the week card and the Continue book's time left
 - ReadingStreak.swift: the current and longest run of days with reading
 - BookPace.swift: pages an hour for a book or a period, and the time a book still needs at its pace
@@ -132,7 +134,8 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 - ContinueReadingIntent.swift: opens the book you were reading, or the one you name
 - MarkBookFinishedIntent.swift: marks a book finished without opening the app
 - TimeLeftIntent.swift: says how long a book still needs at your pace, without opening the app
-- FolioShortcuts.swift: the spoken phrases for the three intents
+- BooksFinishedIntent.swift: says how many books you finished this year and how the goal stands, without opening the app
+- FolioShortcuts.swift: the spoken phrases for the four intents
 
 ## Folio/Support
 
@@ -148,7 +151,8 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 - Collection+EarliestMax.swift: the first element with the largest value, used for the busiest month and day
 - ReadingDurationText.swift: reading time short on screen ("3 hr, 20 min") and in full for VoiceOver, and the pace in words
 - String+SentenceCase.swift: the first letter up, for moods and spice levels
-- ReadingGoal.swift: the storage key, range and steps (one to 10, then five) of the yearly books goal
+- ReadingGoal.swift: the storage key, range and steps (one to 10, then five) of the yearly books goal, and the pace toward it
+- RankedCounts.swift: how many sets hold each value, most common first, ties alphabetical, for the filter options and the stats' moods and tags
 
 ## Folio/Views
 
@@ -200,13 +204,18 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 
 ### Stats
 
-- StatsView.swift: the reading stats screen with year chips, the hero card and a button to set a goal, the time, pace, pages and streak tiles, the other tiles, charts and time by book
-- StatsHeroCard.swift: books finished on the app's one gradient, with a ring toward the yearly goal
+- StatsView.swift: the reading stats screen in the studio look: the sage band, year chips, the hero card and a button to set a goal, the time, pace, pages and streak tiles, the other tiles, charts, time by book, moods and tags, ratings and the footnotes
+- StatsHeader.swift: the stats' sage band with the title, since when you've been reading and the share button
+- StatsHeroCard.swift: books finished on a studio card, with a sage ring toward the yearly goal and the pace, stacked at accessibility sizes
+- StatsTraitsCard.swift: the moods and tags of the period's finished books as outlined lilac and sky capsules with their counts
+- StatsRecap.swift: what the shared recap image shows, drawn to a PNG only when the person shares it
+- StatsRecapCard.swift: the recap image itself: the band, the hero card and the four time tiles, no book titles
+- StudioBarChart.swift: outlined bars in each chart's own color on an ink baseline with values over them and labels under, shared by the stats charts
 - StatTile.swift: one number with its label and context, and how VoiceOver says it
 - WeekActivityChart.swift: seven small bars for this week, today named in words, empty days a thin dash
 - BookTimeCard.swift: the five books with the most time in the period with their pace on a studio card, a row opens the details
-- StatsBucketChart.swift: books finished or hours read per month, or per year for all time, with the busiest one named
-- RatingSpreadChart.swift: how many reads got each half star rating
+- StatsBucketChart.swift: books finished or time read per month, or per year for all time, with the busiest one named
+- RatingSpreadChart.swift: how many reads got each half star rating, whole stars labelled, with the rating given most named
 
 ### Settings
 
@@ -265,10 +274,10 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 - BookCoverView.swift: a book drawn as a small hardback in the studio look: ink outlined spine in the cover's color, paper pages, a red ribbon and a serif placeholder, finer on small books
 - StatusPill.swift: a reading status as an icon plus words on an outlined studio capsule
 - RecapToast.swift: "24 min, 8 pages read" for a few seconds after the reader closes, and the `recapToast(_:)` that shows it
-- CardSurface.swift: the padded cream card and the small capsule action the book info and settings cards share
+- CardSurface.swift: the padded cream card the book info and settings cards share
 - FlowLayout.swift: places chips in rows that wrap
 - TagChip.swift: a read-only outlined studio capsule for a tag, mood or warning
-- StudioSurface.swift: the studio outline widths (full and fine), the outlined paper card, the outlined capsule action, any shape filled inside an ink outline and the cream sheet look
+- StudioSurface.swift: the studio outline widths (full and fine), the outlined paper card, the outlined capsule action, any shape filled inside an ink outline, the sage band a screen opens with and the cream sheet look
 - StudioSearchField.swift: the outlined capsule search field used inside studio sheets
 - StudioTextEditor.swift: the outlined text box with a placeholder for comments and reviews
 - StudioLabel.swift: a small uppercase typewriter label, on a lilac marker when it heads a section
