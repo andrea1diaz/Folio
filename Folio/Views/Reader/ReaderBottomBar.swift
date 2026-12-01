@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The reader's round buttons for contents, search, bookmark, annotations and the Aa text options.
+/// The reader's round buttons for contents, search, bookmark, annotations, auto-turn and the Aa text options.
 struct ReaderBottomBar: View {
     let isBookmarked: Bool
     let showContents: () -> Void
@@ -8,6 +8,12 @@ struct ReaderBottomBar: View {
     let toggleBookmark: () -> Void
     let showAnnotations: () -> Void
     let showSettings: () -> Void
+    let isAutoTurning: Bool
+    let isAutoTurnPaused: Bool
+    @Binding var autoTurnSeconds: Int
+    let toggleAutoTurn: () -> Void
+    /// Tells the reader the Aa popover is open, so auto-turn waits while the text or pace changes.
+    let holdAutoTurn: (Bool) -> Void
 
     @State private var showsTextOptions = false
     /// "More reading settings" waits until the popover is gone, so the sheet isn't presented over it.
@@ -20,6 +26,15 @@ struct ReaderBottomBar: View {
             button(isBookmarked ? "bookmark.fill" : "bookmark", "Bookmark", isFilled: isBookmarked, action: toggleBookmark)
                 .accessibilityValue(isBookmarked ? "Bookmarked" : "")
             button("highlighter", "Annotations", action: showAnnotations)
+            button("timer", "Auto-turn", isFilled: isAutoTurning, action: toggleAutoTurn)
+                .accessibilityValue(autoTurnValue())
+                .contextMenu {
+                    Picker("Turn every", selection: $autoTurnSeconds) {
+                        ForEach(AutoTurnPace.menuChoices(including: autoTurnSeconds), id: \.self) {
+                            Text("Every \(AutoTurnPace.label($0))").tag($0)
+                        }
+                    }
+                }
             button("textformat.size", "Text options") { showsTextOptions = true }
                 .popover(isPresented: $showsTextOptions, arrowEdge: .bottom) {
                     ReaderTextOptions {
@@ -33,7 +48,13 @@ struct ReaderBottomBar: View {
                     }
                 }
         }
+        .onChange(of: showsTextOptions) { holdAutoTurn($1) }
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+    }
+
+    private func autoTurnValue() -> String {
+        guard isAutoTurning else { return "Off" }
+        return "On, " + AutoTurnPace.spokenStatus(autoTurnSeconds, isPaused: isAutoTurnPaused).lowercased()
     }
 
     private func button(_ systemImage: String, _ label: String, isFilled: Bool = false, action: @escaping () -> Void) -> some View {
@@ -45,17 +66,25 @@ struct ReaderBottomBar: View {
 }
 
 #if DEBUG
-    #Preview("Bottom bar") {
-        ReaderBottomBar(isBookmarked: true, showContents: {}, showSearch: {}, toggleBookmark: {}, showAnnotations: {}, showSettings: {})
-            .padding()
-            .background(Color.studioCream)
+    #Preview("Bottom bar, auto-turn off") {
+        ReaderBottomBar(
+            isBookmarked: true, showContents: {}, showSearch: {}, toggleBookmark: {}, showAnnotations: {}, showSettings: {},
+            isAutoTurning: false, isAutoTurnPaused: false, autoTurnSeconds: .constant(45), toggleAutoTurn: {},
+            holdAutoTurn: { _ in }
+        )
+        .padding()
+        .background(Color.studioCream)
     }
 
-    #Preview("Dark, largest text") {
-        ReaderBottomBar(isBookmarked: true, showContents: {}, showSearch: {}, toggleBookmark: {}, showAnnotations: {}, showSettings: {})
-            .padding()
-            .background(Color.studioCream)
-            .preferredColorScheme(.dark)
-            .dynamicTypeSize(.accessibility3)
+    #Preview("Dark, largest text, auto-turn on") {
+        ReaderBottomBar(
+            isBookmarked: true, showContents: {}, showSearch: {}, toggleBookmark: {}, showAnnotations: {}, showSettings: {},
+            isAutoTurning: true, isAutoTurnPaused: false, autoTurnSeconds: .constant(45), toggleAutoTurn: {},
+            holdAutoTurn: { _ in }
+        )
+        .padding()
+        .background(Color.studioCream)
+        .preferredColorScheme(.dark)
+        .dynamicTypeSize(.accessibility3)
     }
 #endif

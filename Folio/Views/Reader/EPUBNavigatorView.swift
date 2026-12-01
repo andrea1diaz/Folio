@@ -2,6 +2,7 @@ import OSLog
 import ReadiumNavigator
 import ReadiumShared
 import SwiftUI
+import WebKit
 
 /// Readium's EPUB navigator inside SwiftUI. Readium types stay in this file and `Services/Reading`.
 struct EPUBNavigatorView: UIViewControllerRepresentable {
@@ -108,6 +109,15 @@ struct EPUBNavigatorView: UIViewControllerRepresentable {
             return UIEdgeInsets(
                 top: largestSafeInsets.top + ReaderChrome.topInset, left: 0, bottom: largestSafeInsets.bottom + ReaderChrome.bottomInset,
                 right: 0)
+        }
+
+        /// Readium CSS caps the line length in rem, which grows with the text size, and centers the text in what's left, so
+        /// the side margins changed with every size step. Lifting the cap leaves only Readium's page gutter, in pixels.
+        func navigator(_ navigator: EPUBNavigatorViewController, setupUserScripts userContentController: WKUserContentController) {
+            userContentController.addUserScript(
+                WKUserScript(
+                    source: "document.documentElement.style.setProperty('--RS__maxLineLength', 'none', 'important');",
+                    injectionTime: .atDocumentEnd, forMainFrameOnly: true))
         }
 
         /// The selection gets our own popover, so the system menu stays hidden.

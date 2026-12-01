@@ -121,6 +121,9 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 - BookSearch.swift: searches the whole book and returns up to 200 matches with their surrounding text
 - BookPlace.swift: the locator for a place 0 to 1 through the book, for the progress scrubber
 - ProgressSaver.swift: saves the reading position and progress about a second after the last page turn
+- AutoTurnPace.swift: the auto-turn pace rules, 10 s to 5 min in 5 s steps, its presets and menu choices, storage key, labels and spoken status
+- AutoTurnState.swift: whether auto-turn is on and what holds its countdown: the person's pause, a sheet, the highlight popover or the Aa popover
+- AutoTurner.swift: turns the page at the pace while auto-turn is on, starts over on every page change and pace change, stops at the end and keeps the screen awake meanwhile
 
 ## Folio/Intents
 
@@ -133,6 +136,7 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 
 ## Folio/Support
 
+- SteppedRange.swift: a setting that moves in fixed steps between two limits, clamped and snapped, shared by the text size and the auto-turn pace
 - AppLog.swift: loggers per area and the signposter
 - AppColors.swift: the cream, ink, coral, status, highlight and studio (sage, cream, brown) color tokens, and the face of a cover without an image, with dark and Increase Contrast values
 - Typography.swift: the SF Rounded text-style tokens, and the studio serif and typewriter tokens of the book details screen
@@ -211,26 +215,28 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 ### Reader
 
 - ReaderView.swift: the full-screen reader with the top bar, the scrubber, the bottom bar and a "Back to" button after a jump, controls dark on the Night page, hands back the sitting's recap on close, tap the middle to hide them
-- EPUBNavigatorView.swift: Readium's EPUB navigator in SwiftUI, tap the edges to turn pages, applies the reader settings
-- ReaderController.swift: what the sheets and keys ask of the navigator: turn a page, go to a position or a place through the book
+- EPUBNavigatorView.swift: Readium's EPUB navigator in SwiftUI, tap the edges to turn pages, applies the reader settings, keeps the side margins fixed whatever the text size
+- ReaderController.swift: what the sheets and keys ask of the navigator: turn a page (and say whether it moved), go to a position or a place through the book
 - ReaderTopBar.swift: close, the book and chapter being read, the percent read and time left
 - ReaderChrome.swift: the room the controls take over the page, shared by the text insets and the undo toast
 - ReaderSheetContent.swift: the sheet the reader is showing: contents, search, annotations or reading settings
 - ReadingLookChoices.swift: the page color and pages choices, on cards in the sheet or plain in the Aa popover
-- ReaderBottomBar.swift: the round studio buttons for contents, search, bookmark, annotations and the Aa text options popover, with hover and tooltips
-- ReaderTextOptions.swift: the Aa popover with text size, page color, pages and a link to all reading settings
+- ReaderBottomBar.swift: the round studio buttons for contents, search, bookmark, annotations, auto-turn on and off (with pace presets on long press) and the Aa text options popover, with hover and tooltips
+- ReaderTextOptions.swift: the Aa popover with text size, page color, pages, the auto-turn pace and a link to all reading settings
 - TextSizeStepper.swift: smaller and larger text around the current size, each turned off at its limit
+- AutoTurnStepper.swift: slower and faster around the auto-turn pace, each turned off at its limit
+- AutoTurnRing.swift: the ring in the page's corner while auto-turn is on, reading the turner itself so only it redraws, filling until the next turn, empty while paused or held, tap to pause or resume, long press to turn off
 - ReaderScrubber.swift: the drag track through the book with chapter ticks and a bubble naming where it lands
 - JumpBackButton.swift: "Back to 42%" for a few seconds after a jump
 - ReaderActions.swift: what the Reader menu can do in the open book, handed over as a focused value
-- ReaderCommands.swift: the Reader menu with every Command shortcut, including previous and next chapter
+- ReaderCommands.swift: the Reader menu with every Command shortcut, including previous and next chapter and auto-turn
 - DictionarySheet.swift: the system dictionary for a passage, offered only when it has a definition
 - LookUpTerm.swift: a passage to look up, as a sheet item
-- ReaderSettingsSheet.swift: text size, page color and pages on outlined studio cards
+- ReaderSettingsSheet.swift: text size, page color, pages and the auto-turn pace on outlined studio cards
 - ContentsSheet.swift: the chapters list, opened at the current chapter, which is marked
 - SearchSheet.swift: search in the book, the field focused on open, results shown in context with their chapter and percent
 - ChoiceChips.swift: a row of outlined studio capsule choices, the chosen one sage with a checkmark
-- StoredReaderSettings.swift: the reader settings as stored, shared by the reader and its settings sheet
+- StoredReaderSettings.swift: the reader settings and the auto-turn pace as stored, shared by the reader and its settings sheet
 - ReaderRow.swift: the outlined paper row style of the reader sheets' lists
 - SheetHeader.swift: the serif title and round studio close button every sheet starts with
 
@@ -267,6 +273,7 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 - StudioTextEditor.swift: the outlined text box with a placeholder for comments and reviews
 - StudioLabel.swift: a small uppercase typewriter label, on a lilac marker when it heads a section
 - StudioCircleButton.swift: a round outlined studio icon button, filled with ink for the main action, and its face for menus
+- StudioStepButton.swift: one side of a studio stepper, turned off and faded at its limit
 - ReadingStatus+Style.swift: label, symbol and color of each reading status
 
 ## Folio/Preview

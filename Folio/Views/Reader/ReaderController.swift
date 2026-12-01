@@ -31,16 +31,20 @@ final class ReaderController {
     }
 
     func turn(forward: Bool) {
-        guard let navigator else { return }
-        Task {
-            let moved =
-                if forward {
-                    await navigator.goForward(options: NavigatorGoOptions())
-                } else {
-                    await navigator.goBackward(options: NavigatorGoOptions())
-                }
-            if Self.isEnd(moved: moved, forward: forward, progress: currentLocation?.position ?? 0) { onReachedEnd() }
-        }
+        Task { await turnPage(forward: forward) }
+    }
+
+    /// Turns one page and says whether it moved, so auto-turn can stop at the end.
+    @discardableResult func turnPage(forward: Bool) async -> Bool {
+        guard let navigator else { return false }
+        let moved =
+            if forward {
+                await navigator.goForward(options: NavigatorGoOptions())
+            } else {
+                await navigator.goBackward(options: NavigatorGoOptions())
+            }
+        if Self.isEnd(moved: moved, forward: forward, progress: currentLocation?.position ?? 0) { onReachedEnd() }
+        return moved
     }
 
     /// Draws the highlights now, or as soon as the navigator exists.
