@@ -41,6 +41,7 @@ Fable's page layout uses hashed CSS class names, so extraction anchors on visibl
 | `PublicationLoader.open` | Readium opener shared by the import and the reader |
 | `ProgressSaver` | Debounced save of the locator JSON, progress and status while reading |
 | `ReaderSettings`, `ReaderPreferences` | Text size, page color and layout kept in `@AppStorage` for every book, mapped to Readium preferences |
+| `AutoTurnPace`, `AutoTurnState`, `AutoTurner` | The auto-turn pace in `@AppStorage` for every book, what holds the countdown (the person's pause from the ring, a sheet, the highlight popover or the Aa popover), and the turner: one sleeping task that turns the page through `ReaderController.turnPage`, restarts on every page change and pace change, stops when a turn can't move or the reader leaves the screen, keeps the screen awake while on, and publishes when each wait began for the countdown ring |
 | `TableOfContents.entries`, `BookSearch.hits` | Chapters in reading order and in-book search (200 matches at most), both return plain values with a locator JSON to jump to |
 | `AnnotationStore` | `@Observable`, one per open book. Loads highlights and bookmarks once with a predicate, keeps them in reading order, undo of the last five deletes. The reader has no live query for annotations |
 | `MarkdownExport` | Highlights by chapter with quotes, colors and comments, then bookmarks. Built from plain values and written to a temporary file that is removed when the panel closes |

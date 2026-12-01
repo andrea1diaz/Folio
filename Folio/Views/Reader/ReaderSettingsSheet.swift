@@ -10,6 +10,7 @@ struct ReaderSettingsSheet: View {
                 VStack(alignment: .leading, spacing: 16) {
                     card("Text size") { TextSizeStepper(fontSize: stored.fontSize) }
                     ReadingLookChoices(onCards: true)
+                    card("Auto-turn every") { AutoTurnStepper(seconds: stored.autoTurnPace) }
                     Button(action: stored.reset) {
                         Label("Reset reading settings", systemImage: "arrow.counterclockwise").studioPillLabel()
                     }

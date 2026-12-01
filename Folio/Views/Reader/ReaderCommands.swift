@@ -14,6 +14,8 @@ struct ReaderCommands: Commands {
                 Divider()
                 Button("Previous chapter") { actions?.previousChapter() }.keyboardShortcut("[")
                 Button("Next chapter") { actions?.nextChapter() }.keyboardShortcut("]")
+                Button(actions?.isAutoTurning == true ? "Stop auto-turn" : "Start auto-turn") { actions?.toggleAutoTurn() }
+                    .keyboardShortcut("p", modifiers: [.command, .shift])
                 Divider()
                 Button("Bookmark this page") { actions?.toggleBookmark() }.keyboardShortcut("d")
                 Button("Highlight selection") { actions?.highlightSelection() }.keyboardShortcut("h", modifiers: [.command, .shift])

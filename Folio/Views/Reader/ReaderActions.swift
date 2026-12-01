@@ -10,6 +10,8 @@ struct ReaderActions {
     let highlightSelection: () -> Void
     let previousChapter: () -> Void
     let nextChapter: () -> Void
+    let isAutoTurning: Bool
+    let toggleAutoTurn: () -> Void
     let close: () -> Void
 }
 

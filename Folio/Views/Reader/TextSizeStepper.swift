@@ -16,13 +16,9 @@ struct TextSizeStepper: View {
     }
 
     private func step(_ label: String, systemImage: String, delta: Double) -> some View {
-        let canStep = ReaderSettings.canStep(fontSize, by: delta)
-        return StudioCircleButton(systemImage: systemImage, label: label) {
+        StudioStepButton(label: label, systemImage: systemImage, isEnabled: ReaderSettings.canStep(fontSize, by: delta)) {
             fontSize = ReaderSettings.clamped(fontSize + delta)
         }
-        .disabled(!canStep)
-        .opacity(canStep ? 1 : 0.4)
-        .help(label)
     }
 }
 

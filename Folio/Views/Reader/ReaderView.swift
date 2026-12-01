@@ -34,6 +34,7 @@ struct ReaderView: View {
     @State private var chapterStarts: [Double] = []
     /// Where the reader was before the last jump, offered for a few seconds as "Back to".
     @State private var jumpBack: ReaderLocation?
+    @State private var autoTurner: AutoTurner?
     private var storedSettings = StoredReaderSettings()
 
     private static let jumpBackSeconds = 8
@@ -58,6 +59,7 @@ struct ReaderView: View {
                         timeLeft = pace.secondsLeft(at: value)
                         refreshChapter()
                         annotations?.dismissPopover()
+                        autoTurner?.restart()
                         if let json { saver?.record(locatorJSON: json, progress: value) }
                     },
                     onFailure: { phase = .failed },
@@ -101,7 +103,9 @@ struct ReaderView: View {
                         isBookmarked: annotations?.bookmarks.isCurrentPageBookmarked ?? false,
                         showContents: { sheet = .contents }, showSearch: { sheet = .search },
                         toggleBookmark: { annotations?.bookmarks.toggle() }, showAnnotations: { sheet = .annotations },
-                        showSettings: { sheet = .settings })
+                        showSettings: { sheet = .settings }, isAutoTurning: autoTurner?.isOn ?? false,
+                        isAutoTurnPaused: autoTurner?.isPaused ?? false, autoTurnSeconds: storedSettings.autoTurnPace,
+                        toggleAutoTurn: { autoTurner?.toggle() }, holdAutoTurn: { autoTurner?.setHold(.textOptions, isActive: $0) })
                 }
                 .padding(.bottom, 16)
                 .transition(.opacity)
@@ -109,6 +113,14 @@ struct ReaderView: View {
         }
         .overlay { ReaderShortcuts(controller: controller, close: { dismiss() }) }
         .overlay { if let annotations { PopoverLayer(annotations: annotations) } }
+        .overlay(alignment: .bottomTrailing) {
+            if let autoTurner, autoTurner.isOn {
+                AutoTurnRing(turner: autoTurner)
+                    .padding(.trailing, 12)
+                    .padding(.bottom, 8)
+                    .transition(.opacity)
+            }
+        }
         .undoToast(annotations, bottomPadding: ReaderChrome.toastBottom, isActive: sheet == nil)
         // Outside the controls, so hiding and showing them doesn't restart the time "Back to" stays.
         .task(id: jumpBack) {
@@ -132,11 +144,16 @@ struct ReaderView: View {
                 onSave: { annotations?.saveComment($0) }, onCancel: { annotations?.cancelComment() })
         }
         .sheet(item: lookUpTerm()) { DictionarySheet(term: $0.text).ignoresSafeArea() }
+        .onChange(of: isShowingSheet()) { autoTurner?.setHold(.sheet, isActive: $1) }
+        .onChange(of: annotations?.popover != nil) { autoTurner?.setHold(.popover, isActive: $1) }
+        .onChange(of: storedSettings.autoTurnPace.wrappedValue) { autoTurner?.seconds = AutoTurnPace.clamped($1) }
         .task {
             saver = ProgressSaver(book: book, context: context)
             tracker = ReadingTimeTracker(bookID: book.id, context: context)
             pace = BookPace(ReadingDayStore.records(for: book.id, context: context))
             controller.onReachedEnd = { finishBook() }
+            autoTurner = AutoTurner(turn: { [controller] in await controller.turnPage(forward: true) })
+            autoTurner?.seconds = AutoTurnPace.clamped(storedSettings.autoTurnPace.wrappedValue)
             annotations = ReaderAnnotations(
                 store: AnnotationStore(bookID: book.id, context: context), controller: controller, bookTitle: book.title,
                 authors: book.authorLine, chapterTitle: { await chapterTitle(forHref: $0, title: $1) })
@@ -167,10 +184,16 @@ struct ReaderView: View {
         .statusBarHidden(!controlsAreShown)
     }
 
-    /// Keeps the position and the time read, for when the reader closes or the app leaves the foreground.
+    /// Keeps the position and the time read and turns auto-turn off, for when the reader closes or the app leaves the foreground.
     private func suspend() {
         saver?.flush()
         tracker?.pause()
+        autoTurner?.stop()
+    }
+
+    /// Any sheet over the page holds auto-turn until it closes.
+    private func isShowingSheet() -> Bool {
+        sheet != nil || finishedBook != nil || annotations?.editingComment != nil || annotations?.lookUp != nil
     }
 
     private var commentTarget: Binding<Highlight?> {
@@ -198,7 +221,8 @@ struct ReaderView: View {
             showContents: { sheet = .contents }, showSearch: { sheet = .search }, showAnnotations: { sheet = .annotations },
             showSettings: { sheet = .settings }, toggleBookmark: { annotations?.bookmarks.toggle() },
             highlightSelection: { annotations?.highlightCurrentSelection() }, previousChapter: { stepChapter(forward: false) },
-            nextChapter: { stepChapter(forward: true) }, close: { dismiss() })
+            nextChapter: { stepChapter(forward: true) }, isAutoTurning: autoTurner?.isOn ?? false,
+            toggleAutoTurn: { autoTurner?.toggle() }, close: { dismiss() })
     }
 
     private func stepChapter(forward: Bool) {
@@ -222,6 +246,7 @@ struct ReaderView: View {
 
     /// The last page was reached: the book is finished, and a book not finished before is asked for a rating and review.
     private func finishBook() {
+        autoTurner?.stop()
         guard book.status != .finished else { return }
         finishedBook = BookActions.setStatus(.finished, for: book, context: context).map { FinishedBook(session: $0, title: book.title) }
         UIAccessibility.post(notification: .announcement, argument: "You finished the book")

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The Aa popover over the reader: text size, page color and pages, with the full reading settings one tap away.
+/// The Aa popover over the reader: text size, page color, pages and the auto-turn pace, with the full reading settings one tap away.
 struct ReaderTextOptions: View {
     let showAllSettings: () -> Void
 
@@ -15,6 +15,10 @@ struct ReaderTextOptions: View {
             TextSizeStepper(fontSize: stored.fontSize)
                 .frame(maxWidth: .infinity)
             ReadingLookChoices(onCards: false)
+            VStack(alignment: .leading, spacing: 12) {
+                StudioLabel("Auto-turn every")
+                AutoTurnStepper(seconds: stored.autoTurnPace).frame(maxWidth: .infinity)
+            }
             Button(action: showAllSettings) {
                 Label("More reading settings", systemImage: "chevron.right")
                     .labelStyle(.titleAndIcon)
