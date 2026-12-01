@@ -100,4 +100,20 @@ extension Color {
     static let studioLilac = Color(light: 0xE4D3EC, dark: 0x4A3A57)
     /// Tag tiles in the library's category row. Text and icons on it are `studioInk`.
     static let studioSky = Color(light: 0xCFE0EE, dark: 0x33475A)
+
+    /// The face of a book without a cover image: the color picked at import mostly faded into the studio cream of each
+    /// appearance, so `studioInk` reads on it.
+    static func studioCoverFace(_ accent: Color) -> Color {
+        let accent = UIColor(accent)
+        let cream = UIColor(Color.studioCream)
+        return Color(
+            uiColor: UIColor { @Sendable traits in
+                var from = (red: CGFloat(0), green: CGFloat(0), blue: CGFloat(0), alpha: CGFloat(0))
+                var to = from
+                accent.resolvedColor(with: traits).getRed(&from.red, green: &from.green, blue: &from.blue, alpha: &from.alpha)
+                cream.resolvedColor(with: traits).getRed(&to.red, green: &to.green, blue: &to.blue, alpha: &to.alpha)
+                func mixed(_ a: CGFloat, _ b: CGFloat) -> CGFloat { a + (b - a) * 0.75 }
+                return UIColor(red: mixed(from.red, to.red), green: mixed(from.green, to.green), blue: mixed(from.blue, to.blue), alpha: 1)
+            })
+    }
 }

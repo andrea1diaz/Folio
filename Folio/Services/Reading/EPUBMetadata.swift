@@ -6,6 +6,7 @@ struct EPUBMetadata: Sendable {
     var authors: [String]
     var language: String
     var isbn: String
+    var asin: String
     /// The cover as JPEG, nil when the book has none.
     var coverJPEG: Data?
 }

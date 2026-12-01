@@ -7,6 +7,6 @@ enum SchemaV2: VersionedSchema {
     static let versionIdentifier = Schema.Version(2, 0, 0)
 
     static var models: [any PersistentModel.Type] {
-        [Book.self, Highlight.self, Bookmark.self]
+        [SchemaV1.Book.self, Highlight.self, Bookmark.self]
     }
 }

@@ -172,4 +172,68 @@ struct BookActionsTests {
 
         #expect(book.title == "Old")
     }
+
+    @Test func renamingMarksTheTitleEdited() {
+        let context = container.mainContext
+        let book = Book(title: "Old")
+        context.insert(book)
+
+        BookActions.rename(book, to: "New", context: context)
+
+        #expect(book.titleEdited)
+    }
+
+    @Test func editedDetailsAreSavedTrimmed() {
+        let context = container.mainContext
+        let book = Book(title: "Old", authors: ["A"])
+        context.insert(book)
+
+        let dropped = BookActions.updateDetails(
+            of: book, to: BookDetailsDraft(title: " New \n", authors: "B, C ", isbn: "1-64937-404-6", asin: "b0f99gfwgm", language: "es"), context: context)
+
+        #expect(dropped)
+        #expect(book.title == "New")
+        #expect(book.titleEdited)
+        #expect(book.authors == ["B", "C"])
+        #expect(book.isbn == "9781649374042")
+        #expect(book.asin == "B0F99GFWGM")
+        #expect(book.language == "es")
+    }
+
+    @Test func aDraftWithAProblemChangesNothing() {
+        let context = container.mainContext
+        let book = Book(title: "Old", isbn: "9781649374042")
+        context.insert(book)
+
+        let dropped = BookActions.updateDetails(of: book, to: BookDetailsDraft(title: "New", isbn: "123"), context: context)
+
+        #expect(!dropped)
+        #expect(book.title == "Old")
+        #expect(book.isbn == "9781649374042")
+    }
+
+    @Test func aNewIsbnDropsTheStoredBookData() {
+        let context = container.mainContext
+        let book = Book(title: "Fourth Wing", isbn: "9781649374042")
+        context.insert(book)
+        BookDataStore.store([.fable: .found(FetchedBookData(score: 4.5))], for: book.id, context: context)
+        var draft = BookDetailsDraft(book)
+        draft.isbn = "9781649374172"
+
+        #expect(BookActions.updateDetails(of: book, to: draft, context: context))
+        #expect(BookDataStore.snapshots(for: book.id, context: context).isEmpty)
+        #expect(!book.titleEdited)
+    }
+
+    @Test func aChangeTheLookupDoesntUseKeepsTheBookData() {
+        let context = container.mainContext
+        let book = Book(title: "Fourth Wing", isbn: "9781649374042")
+        context.insert(book)
+        BookDataStore.store([.fable: .found(FetchedBookData(score: 4.5))], for: book.id, context: context)
+        var draft = BookDetailsDraft(book)
+        draft.language = "en"
+
+        #expect(!BookActions.updateDetails(of: book, to: draft, context: context))
+        #expect(BookDataStore.snapshots(for: book.id, context: context).count == 1)
+    }
 }

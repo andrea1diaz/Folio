@@ -12,39 +12,67 @@ nonisolated struct HardcoverProvider: Sendable {
     private static let moodGroup = "Mood"
     private typealias Entry = (group: String, name: String, count: Int)
 
-    private static let query = """
-        query($isbn: String!) { editions(where: {isbn_13: {_eq: $isbn}}, limit: 1) { book { title slug rating ratings_count description cached_tags } } }
+    private static let bookFields = "title slug rating ratings_count description cached_tags"
+    private static let editionsQuery = """
+        query($isbns: [String!]!) { editions(where: {isbn_13: {_in: $isbns}}, limit: 10) { book { \(bookFields) } } }
         """
+    private static let slugQuery = """
+        query($slug: String!) { books(where: {slug: {_eq: $slug}}, limit: 1) { \(bookFields) } }
+        """
+    private static let pagePrefix = "https://hardcover.app/books/"
 
-    func fetch(_ query: BookQuery) async -> BookDataOutcome {
+    /// The book page it was found on last time comes first, then its ISBN.
+    func fetch(_ query: BookQuery, page: String? = nil) async -> BookDataOutcome {
+        if let slug = page.flatMap(Self.slug) {
+            let outcome = await send(Self.slugQuery, variables: ["slug": slug], title: query.title)
+            if outcome != .notFound { return outcome }
+        }
+        return await fetch(query, isbns: [query.isbn])
+    }
+
+    /// Every ISBN in one request, the first edition whose book has the library's title kept.
+    func fetch(_ query: BookQuery, isbns: [String]) async -> BookDataOutcome {
+        guard tokens.token()?.isEmpty == false else { return .needsToken }
+        let isbns = isbns.filter { $0.count == 13 }
+        guard !isbns.isEmpty else { return .notFound }
+        return await send(Self.editionsQuery, variables: ["isbns": isbns], title: query.title)
+    }
+
+    private static func slug(_ page: String) -> String? {
+        guard page.hasPrefix(pagePrefix) else { return nil }
+        let slug = String(page.dropFirst(pagePrefix.count))
+        return slug.isEmpty ? nil : slug
+    }
+
+    private func send(_ query: String, variables: [String: Any], title: String) async -> BookDataOutcome {
         guard let token = tokens.token(), !token.isEmpty else { return .needsToken }
-        guard query.isbn.count == 13, let url = URL(string: "https://api.hardcover.app/v1/graphql") else { return .notFound }
+        guard let url = URL(string: "https://api.hardcover.app/v1/graphql") else { return .notFound }
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.setValue(token.hasPrefix("Bearer ") ? token : "Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        guard let body = try? JSONSerialization.data(withJSONObject: ["query": Self.query, "variables": ["isbn": query.isbn]]) else {
-            return .failed
-        }
+        guard let body = try? JSONSerialization.data(withJSONObject: ["query": query, "variables": variables]) else { return .failed }
         request.httpBody = body
         do {
             let response = try await client.send(request)
             if response.status == 401 || response.status == 403 { return .tokenRejected }
             guard (200..<300).contains(response.status) else { return .failed }
-            return Self.parse(response.data, title: query.title)
+            return Self.parse(response.data, title: title)
         } catch {
             if !error.isCancellation { AppLog.network.error("Hardcover lookup failed: \(error.localizedDescription, privacy: .public)") }
             return .failed
         }
     }
 
-    /// The edition's book, when its title matches the library's: an EPUB can carry another book's ISBN.
+    /// The first book whose title matches the library's, from editions or from a book found by its slug: an EPUB can carry
+    /// another book's ISBN.
     static func parse(_ data: Data, title: String) -> BookDataOutcome {
         guard let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return .failed }
         if root["errors"] != nil { return .failed }
-        guard let editions = (root["data"] as? [String: Any])?["editions"] as? [[String: Any]],
-            let book = editions.first?["book"] as? [String: Any], let found = book["title"] as? String,
-            BookMatcher.titlesMatch(title, found)
+        let answer = root["data"] as? [String: Any]
+        let books = (answer?["editions"] as? [[String: Any]])?.compactMap { $0["book"] as? [String: Any] } ?? answer?["books"] as? [[String: Any]] ?? []
+        guard let book = books.first(where: { ($0["title"] as? String).map { BookMatcher.titlesMatch(title, $0) } ?? false }),
+            let found = book["title"] as? String
         else { return .notFound }
         var result = FetchedBookData()
         result.matchedTitle = found

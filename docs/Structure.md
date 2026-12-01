@@ -25,13 +25,15 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 
 ### Models/Schema
 
-- SchemaV1.swift: the first store version (books only), frozen
+- SchemaV1.swift: the first store version (books only), frozen, with its copy of `Book` before the edited title flag, also used by V2 to V7
 - SchemaV2.swift: adds highlights and bookmarks, frozen
 - SchemaV3.swift: adds reading sessions, frozen
 - SchemaV4.swift: adds book data snapshots, frozen, with its copy of `BookDataSnapshot` before moods
 - SchemaV5.swift: adds reading days, frozen, uses the V4 snapshot copy
 - SchemaV6.swift: adds moods to book data snapshots, frozen, with its copy of `BookDataSnapshot` before the synopsis
-- SchemaV7.swift: adds the synopsis to book data snapshots, names the live model classes
+- SchemaV7.swift: adds the synopsis to book data snapshots, frozen, uses the V1 book copy
+- SchemaV8.swift: marks a title the person typed on `Book`, frozen, with its copy of `Book` before the ASIN
+- SchemaV9.swift: adds the Kindle ASIN to `Book`, names the live model classes
 - FolioMigrationPlan.swift: every store version and how to move between them
 
 ## Folio/Services
@@ -43,6 +45,7 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 - LibraryStorage.swift: where books and covers live on disk
 - FileHasher.swift: SHA-256 of a file read in chunks, used to catch duplicates
 - ISBN.swift: finds an ISBN-13 or a valid ISBN-10 in an identifier and normalizes it to an ISBN-13
+- ASIN.swift: finds a Kindle ASIN in an identifier or a pasted Amazon or Fable link
 - CoverImageCache.swift: cover thumbnails decoded once per size
 
 ### Services/Library
@@ -53,7 +56,9 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 - LibraryFacts.swift: loads the rating of each book's latest read-through, its tags, moods, warnings and spice from the book data, and which books were ever looked up, in predicate fetches
 - LibrarySelection.swift: the books ticked while the library is selecting
 - BookLookup.swift: finds a book by id or title, the one to continue and recent ones, for Siri, Shortcuts and the router
-- BookActions.swift: renames a book, marks one or several books finished or unread, and deletes one or several with their files, annotations, reading log and book data
+- BookActions.swift: renames a book, saves its edited details (dropping book data a new ISBN or ASIN, or title and authors without one, makes stale), marks one or several books finished or unread, and deletes one or several with their files, annotations, reading log and book data
+- BookDetailsDraft.swift: the edit sheet's title, authors, ISBN, ASIN and language as typed: trimming, the author list, ISBN and ASIN validation and whether a change needs new book data
+- LanguageChoice.swift: the languages a book can be given, named in the person's language, keeping a regional code from the EPUB
 - ReadingLog.swift: starts, finishes and rates a book's read-throughs, and counts the days a read took
 
 ### Services/BookData
@@ -64,11 +69,12 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 - HTMLText.swift: plain text from the bits of HTML that book pages and APIs return
 - FableExtractor.swift: reads a Fable page, score from its JSON-LD, the synopsis under "Description", spice, warnings and tags from the visible words
 - FableProvider.swift: Fable's public page by ISBN-13
-- OpenLibrarySearch.swift: a title and author search that finds an ISBN-13 for a book that has none
+- OpenLibrarySearch.swift: a title and author search that finds the ISBN-13s of a book's editions, for a book that has none or one a source has nothing for
 - BookDataLookup.swift: the details screen's book data: stored snapshots, header, agreement and notices, and a lookup on open and on pull down
 - HardcoverProvider.swift: score, description, tags, moods and warnings from Hardcover's GraphQL API with the token
 - TokenStore.swift: where the Hardcover token lives, the Keychain
-- BookDataFetcher.swift: asks every source, or only the ones named, at once off the main actor
+- BookDataHints.swift: from the stored snapshots, the page each source found the book on last time and the sources that had nothing this week, so a lookup repeats as little as it can
+- BookDataFetcher.swift: asks every source, or only the ones named, at once off the main actor, then each source that had nothing with other editions (4 Fable pages, or 10 ISBNs in one Hardcover request), guided by the hints
 - BookDataStore.swift: loads, replaces and deletes a book's snapshots
 - BookDataAgreement.swift: the tags and moods two or more sources share for a book
 - BookHeadline.swift: the details header from the snapshots: a category line, the rating with the most readers, and the synopsis from Fable or else Hardcover
@@ -128,7 +134,7 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 ## Folio/Support
 
 - AppLog.swift: loggers per area and the signposter
-- AppColors.swift: the cream, ink, coral, status, highlight and studio (sage, cream, brown) color tokens with dark and Increase Contrast values
+- AppColors.swift: the cream, ink, coral, status, highlight and studio (sage, cream, brown) color tokens, and the face of a cover without an image, with dark and Increase Contrast values
 - Typography.swift: the SF Rounded text-style tokens, and the studio serif and typewriter tokens of the book details screen
 - CornerRadius.swift: the corner radii cards, rows and badges use
 - DominantColor.swift: picks a book's accent color from its cover
@@ -171,6 +177,7 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 
 - BookDetailView.swift: one book in the studio look: the cover on a sage band, a cream sheet with categories, title, author, rating, status and place, Read and rate buttons, the synopsis, your reading, review, reading log, book info (hidden when no source found the book, its moods and tags filter the library when opened from it), language and ISBN
 - ReadingStrip.swift: outlined cells with a number and a label each, for time so far, time left and pace
+- EditBookSheet.swift: the sheet from the details' three dots menu to edit the title, authors, ISBN, Kindle ASIN and language, with Cancel asking before throwing away changes
 
 ### Review
 
@@ -193,7 +200,7 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 - StatsHeroCard.swift: books finished on the app's one gradient, with a ring toward the yearly goal
 - StatTile.swift: one number with its label and context, and how VoiceOver says it
 - WeekActivityChart.swift: seven small bars for this week, today named in words, empty days a thin dash
-- BookTimeCard.swift: the five books with the most time in the period with their pace, a row opens the details
+- BookTimeCard.swift: the five books with the most time in the period with their pace on a studio card, a row opens the details
 - StatsBucketChart.swift: books finished or hours read per month, or per year for all time, with the busiest one named
 - RatingSpreadChart.swift: how many reads got each half star rating
 
@@ -248,14 +255,14 @@ Every Swift file and what it does. Keep it current: the pre-push hook checks tha
 
 - HighlightColor+Style.swift: the color of each highlight color
 - HighlightSwatch.swift: a highlight color as a dot with an ink outline
-- Ribbon.swift: the gold bookmark ribbon shape
-- BookCoverView.swift: a book drawn as a small 3D book with spine, page edge and bookmark ribbon
+- Ribbon.swift: the bookmark ribbon shape with a notched end
+- BookCoverView.swift: a book drawn as a small hardback in the studio look: ink outlined spine in the cover's color, paper pages, a red ribbon and a serif placeholder, finer on small books
 - StatusPill.swift: a reading status as an icon plus words on an outlined studio capsule
 - RecapToast.swift: "24 min, 8 pages read" for a few seconds after the reader closes, and the `recapToast(_:)` that shows it
 - CardSurface.swift: the padded cream card and the small capsule action the book info and settings cards share
 - FlowLayout.swift: places chips in rows that wrap
 - TagChip.swift: a read-only outlined studio capsule for a tag, mood or warning
-- StudioSurface.swift: the studio outline width, the outlined paper card, the outlined capsule action, any shape filled inside an ink outline and the cream sheet look
+- StudioSurface.swift: the studio outline widths (full and fine), the outlined paper card, the outlined capsule action, any shape filled inside an ink outline and the cream sheet look
 - StudioSearchField.swift: the outlined capsule search field used inside studio sheets
 - StudioTextEditor.swift: the outlined text box with a placeholder for comments and reviews
 - StudioLabel.swift: a small uppercase typewriter label, on a lilac marker when it heads a section

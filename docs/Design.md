@@ -47,11 +47,14 @@ Shape: `CornerRadius` inner 12 and small 8 today (add card 20 and row 16 when a 
 
 ## The 3D book cover (`BookCoverView`)
 
-- The EPUB cover image fills the front face, clipped to a rounded rectangle.
-- A bottom spine strip in the book's accent color, with a small ribbon in `bookmarkGold`. The accent color is **derived from the cover image once** at import (dominant color, stored on the book), never typed by hand.
-- Cover downsampled once and cached. No cover: a flat color card with the title, in the derived color or a neutral.
-- The ribbon doubles as a status cue: gold ribbon when bookmarked or in progress, hidden when unread.
-- VoiceOver reads "Title, by Author, status", the ribbon is decorative.
+Drawn in the studio look everywhere it appears (library, Continue card, details, stats).
+
+- The EPUB cover image fills the front face, clipped to a rounded top corner (`CornerRadius.small`, smaller on small books).
+- A rounded spine in the book's accent color, the cover and the pages each carry a `studioInk` outline: 1.5 pt from 96 pt wide, `StudioStroke.fine` (1 pt) below. The accent color is **derived from the cover image once** at import (dominant color, stored on the book), never typed by hand, with `studioInkSoft` when there is none.
+- The pages are `studioPaper` with two 1 pt `studioInkSoft` page lines, left out under 96 pt.
+- The ribbon is `studioRed` with a 1 pt ink outline, running from the cover's bottom edge to just below the book, so it never covers the cover. The cover's outline sits outside the image, so the image keeps its full size. It doubles as a status cue: shown while bookmarked or in progress, hidden when unread. This is the one exception to "identity and status never mix", and the status pill or line next to the cover still says it in words.
+- Cover downsampled once and cached. No cover: `studioCoverFace` (the accent faded 75% into `studioCream`, contrast tested) inside a 1 pt ink rule, the title in `studioRowTitle` scaling down to fit, or only its first letter in `studioHeading` under 60 pt.
+- The whole drawing is hidden from VoiceOver: the card, row or header next to it says the title.
 
 ## Accessibility notes
 
@@ -79,8 +82,8 @@ A second direction taken from a book page reference (cover on a colored band, a 
 
 - **Reader**: round outlined `StudioCircleButton`s over the page with hover and tooltips, the bookmark filled with ink when the page is marked. The top bar has a serif title, the chapter in italic and an outlined percent capsule. The scrubber is a `studioPaper` track with a `studioGold` fill, `studioInkSoft` chapter ticks and a cream thumb. The selection popover, undo toast and "Back to" button are outlined capsules with no shadow
 
-- **Colors**: `studioSage` (band, main button, leading chip), `studioCream` (the sheet), `studioPaper` (outlined cards), `studioInk` and `studioInkSoft` (text and outlines), `studioRed` (the author line), `studioGold` (rating stars), `studioLilac` (the marker behind a section label, mood tiles), `studioSky` (tag tiles). Each has a dark value and a contrast test. Red never sits on sage
-- **Outlines**: 1.5 pt `studioInk` around cards, buttons and the strip, 1 pt around chips (`StudioStroke`, `studioCard()`, `studioPillLabel()`, `StudioCircleButton`). The main round button is filled with ink and its icon in cream
+- **Colors**: `studioSage` (band, main button, leading chip), `studioCream` (the sheet), `studioPaper` (outlined cards), `studioInk` and `studioInkSoft` (text and outlines), `studioRed` (the author line), `studioGold` (rating stars), `studioLilac` (the marker behind a section label, mood tiles), `studioSky` (tag tiles), `studioCoverFace` (a cover without an image). Each has a dark value and a contrast test. Red never sits on sage
+- **Outlines**: 1.5 pt `studioInk` around cards, buttons and the strip, 1 pt around chips and on books under 96 pt (`StudioStroke.width` and `.fine`, `studioCard()`, `studioPillLabel()`, `StudioCircleButton`). The main round button is filled with ink and its icon in cream
 - **Type**: serif `studioTitle`, `studioHeading`, `studioNumber`, `studioRowTitle` and the italic `studioByline` and `studioRowByline`, typewriter `studioLabel` in uppercase through `StudioLabel`. All text styles, so Dynamic Type scales them
 - **Layout**: a 170 pt sage band with the 150 pt cover overlapping a cream sheet with `CornerRadius.sheet` top corners and an outlined top edge, content capped at 560 pt. Category line, title, "by author", rating line, status pill with place, two outlined capsules side by side (stacked when they don't fit), a divider, then Synopsis, Your reading, Your review, Book info and Details
 - **Status stays separate**: the status pill keeps its icon and word, so sage is never read as "finished"

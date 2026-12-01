@@ -35,8 +35,17 @@ nonisolated enum BookDataOutcome: Equatable, Sendable {
 }
 
 /// What is known about a book before looking it up.
-nonisolated struct BookQuery: Sendable {
+nonisolated struct BookQuery: Sendable, Equatable {
     var title: String
     var authors: [String]
     var isbn: String
+    /// The Kindle ASIN, tried on Fable when the ISBN isn't there.
+    var asin = ""
+}
+
+extension BookQuery {
+    @MainActor
+    init(_ book: Book) {
+        self.init(title: book.title, authors: book.authors, isbn: book.isbn, asin: book.asin)
+    }
 }

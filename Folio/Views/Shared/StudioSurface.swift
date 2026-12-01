@@ -3,6 +3,8 @@ import SwiftUI
 /// The width of every studio outline.
 enum StudioStroke {
     static let width: CGFloat = 1.5
+    /// For small drawings, such as a cover under 96 pt wide, where the full line would be too heavy.
+    static let fine: CGFloat = 1
 }
 
 extension View {

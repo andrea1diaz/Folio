@@ -12,9 +12,13 @@ enum ReadingStatus: String, Codable, CaseIterable {
 final class Book {
     var id = UUID()
     var title = ""
+    /// The person typed the title, so a book data lookup never swaps it for the source's.
+    var titleEdited = false
     var authors: [String] = []
     var language = ""
     var isbn = ""
+    /// The Kindle ASIN, for books Fable lists only by it.
+    var asin = ""
     /// The EPUB's name inside the app's Books folder.
     var fileName = ""
     /// Identifies the file's content, so importing the same book twice is caught.

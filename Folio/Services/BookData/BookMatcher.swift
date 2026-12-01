@@ -6,6 +6,8 @@ nonisolated enum BookMatcher {
         var title: String
         var authors: [String]
         var isbn: String
+        /// Every ISBN-13 the source lists for the book, `isbn` first.
+        var editions: [String] = []
     }
 
     /// The candidate with the same title and a shared author, an exact title before one that only matches before a subtitle.

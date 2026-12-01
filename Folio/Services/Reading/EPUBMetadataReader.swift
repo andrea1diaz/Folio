@@ -5,7 +5,7 @@ import UIKit
 enum EPUBMetadataReader {
     private static let coverMaxPixel: CGFloat = 900
 
-    /// Opens the EPUB with Readium and reads its title, authors, language, ISBN and cover.
+    /// Opens the EPUB with Readium and reads its title, authors, language, ISBN or ASIN and cover.
     @concurrent nonisolated static func read(from url: URL) async throws -> EPUBMetadata {
         let publication = try await PublicationLoader.open(url)
         let metadata = publication.metadata
@@ -23,6 +23,7 @@ enum EPUBMetadataReader {
             authors: authors,
             language: metadata.languages.first ?? "",
             isbn: ISBN.normalized(from: metadata.identifier) ?? "",
+            asin: ASIN.normalized(from: metadata.identifier) ?? "",
             coverJPEG: coverJPEG)
     }
 }

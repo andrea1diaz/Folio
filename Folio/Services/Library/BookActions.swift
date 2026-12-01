@@ -2,7 +2,7 @@ import Foundation
 import OSLog
 import SwiftData
 
-/// What the person can do to a book from the library: change where they are with it, rename it or delete it.
+/// What the person can do to a book from the library: change where they are with it, rename it, edit its details or delete it.
 enum BookActions {
     /// Finished books are fully read and get their read-through closed, unread books start again from the first page and
     /// drop a read-through still going. Returns the read-through that was just finished.
@@ -27,13 +27,41 @@ enum BookActions {
         return finished
     }
 
-    /// Gives the book a new title. A blank title is ignored, so a book is never left without one.
+    /// Gives the book a new title, which a book data lookup leaves alone from then on. A blank title is ignored, so a book
+    /// is never left without one.
     @MainActor
     static func rename(_ book: Book, to title: String, context: ModelContext) {
         let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, trimmed != book.title else { return }
         book.title = trimmed
+        book.titleEdited = true
         context.saveOrLog()
+    }
+
+    /// Saves the edited details. When the lookup would now ask for a different book, the stored book data is dropped so
+    /// it can be looked up again. Returns whether that happened, false too when the draft can't be saved.
+    @MainActor
+    @discardableResult
+    static func updateDetails(of book: Book, to draft: BookDetailsDraft, context: ModelContext) -> Bool {
+        guard draft.problem == nil, let isbn = draft.normalizedISBN, let asin = draft.normalizedASIN else { return false }
+        let needsNewBookData = draft.needsNewBookData(for: book)
+        if draft.trimmedTitle != book.title {
+            book.title = draft.trimmedTitle
+            book.titleEdited = true
+        }
+        if draft.changesAuthors(of: book) { book.authors = draft.authorList }
+        book.isbn = isbn
+        book.asin = asin
+        book.language = draft.language
+        if needsNewBookData {
+            do {
+                try BookDataStore.deleteAll(for: book.id, context: context)
+            } catch {
+                AppLog.data.error("Dropping stale book data failed: \(error.localizedDescription, privacy: .public)")
+            }
+        }
+        context.saveOrLog()
+        return needsNewBookData
     }
 
     /// Changes where each book stands, with no review sheet: the person can rate a finished book from its details.

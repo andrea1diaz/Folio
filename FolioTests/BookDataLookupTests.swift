@@ -160,4 +160,39 @@ struct BookDataLookupTests {
 
         #expect(book.title == "2001: A Space Odyssey")
     }
+
+    @Test func aTypedTitleSticksWhenANewIsbnIsLookedUpFromScratch() async {
+        let context = container.mainContext
+        let book = book("Fourth Wing")
+        var draft = BookDetailsDraft(book)
+        draft.title = "Fourth Wing: Signed"
+        draft.isbn = "9781649374172"
+        BookActions.updateDetails(of: book, to: draft, context: context)
+        let lookup = BookDataLookup(client: FakeFable(title: "Fourth Wing"))
+
+        await lookup.refresh(book, tokens: NoToken(), context: context)
+
+        #expect(book.title == "Fourth Wing: Signed")
+        #expect(lookup.snapshots.first { $0.source == .fable }?.isFound == true)
+    }
+
+    @Test func aLookupForTheOldIsbnIsDroppedAndTheNewOneRuns() async {
+        let context = container.mainContext
+        let book = book("Fourth Wing")
+        let client = FakeFable(title: "Fourth Wing", holds: true)
+        let lookup = BookDataLookup(client: client)
+
+        let first = Task { await lookup.refresh(book, tokens: NoToken(), context: context) }
+        await client.firstRequest()
+        var draft = BookDetailsDraft(book)
+        draft.isbn = "9781649374172"
+        BookActions.updateDetails(of: book, to: draft, context: context)
+        let second = Task { await lookup.refresh(book, tokens: NoToken(), context: context) }
+        client.open()
+
+        #expect(await first.value == false)
+        #expect(await second.value)
+        #expect(client.requests == 2)
+        #expect(lookup.snapshots.first { $0.source == .fable }?.isFound == true)
+    }
 }

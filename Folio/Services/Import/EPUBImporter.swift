@@ -40,6 +40,7 @@ enum EPUBImporter {
         let book = Book(title: prepared.metadata.title, authors: prepared.metadata.authors, isbn: prepared.metadata.isbn)
         book.id = prepared.id
         book.language = prepared.metadata.language
+        book.asin = prepared.metadata.asin
         book.fileName = prepared.fileName
         book.contentHash = prepared.contentHash
         book.coverFileName = prepared.coverFileName
