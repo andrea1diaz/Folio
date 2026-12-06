@@ -2,6 +2,7 @@ import Foundation
 
 /// One finished read-through, as plain values.
 nonisolated struct ReadRecord: Equatable, Sendable {
+    var bookID: UUID
     var startedAt: Date?
     var finishedAt: Date
     /// In stars, 0 when the person didn't rate it.
@@ -12,6 +13,12 @@ nonisolated struct ReadRecord: Equatable, Sendable {
 nonisolated enum StatsPeriod: Hashable, Sendable {
     case all
     case year(Int)
+}
+
+/// The day of the week with the most time read, as the calendar numbers it (1 is Sunday).
+nonisolated struct FavoriteWeekday: Equatable, Sendable {
+    var weekday: Int
+    var seconds: Int
 }
 
 /// How many books were finished, or seconds read, in a month, or in a year when all time is shown.
@@ -42,6 +49,9 @@ nonisolated struct ReadingStats: Equatable, Sendable {
     var books: [BookTime] = []
     /// Seconds read, bucketed like `buckets`.
     var timeBuckets: [StatsBucket] = []
+    /// The books finished in the period, each once.
+    var finishedBookIDs: Set<UUID> = []
+    var favoriteWeekday: FavoriteWeekday?
 
     var averageDays: Double? { readsWithDays == 0 ? nil : Double(totalDays) / Double(readsWithDays) }
     var averageRating: Double? { ratedCount == 0 ? nil : ratingTotal / Double(ratedCount) }
@@ -74,6 +84,8 @@ nonisolated struct ReadingStats: Equatable, Sendable {
             .map { BookTime(bookID: $0.key, pace: BookPace($0.value)) }
             .sorted { $0.pace.seconds > $1.pace.seconds }
         stats.timeBuckets = buckets(for: countedDays.map { ($0.day, $0.seconds) }, period: period, calendar: calendar)
+        stats.finishedBookIDs = Set(counted.map(\.bookID))
+        stats.favoriteWeekday = favoriteWeekday(countedDays, calendar: calendar)
         return stats
     }
 
@@ -81,6 +93,13 @@ nonisolated struct ReadingStats: Equatable, Sendable {
     static func years(in records: [ReadRecord], days: [DayRecord] = [], calendar: Calendar = .current) -> [Int] {
         Set(records.map { calendar.component(.year, from: $0.finishedAt) } + days.map { calendar.component(.year, from: $0.day) })
             .sorted(by: >)
+    }
+
+    /// The weekday with the most seconds, the first in the calendar's week on a tie, nil when no time was read.
+    private static func favoriteWeekday(_ days: [DayRecord], calendar: Calendar) -> FavoriteWeekday? {
+        let seconds = sums(days.map { ($0.day, $0.seconds) }) { calendar.component(.weekday, from: $0) }
+        let week = (0..<7).map { (calendar.firstWeekday - 1 + $0) % 7 + 1 }
+        return week.map { FavoriteWeekday(weekday: $0, seconds: seconds[$0] ?? 0) }.earliestMax(by: \.seconds)
     }
 
     /// Adds up each amount into its month for a year, or its year for all time.

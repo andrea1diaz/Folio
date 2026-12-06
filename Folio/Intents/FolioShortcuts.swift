@@ -32,5 +32,15 @@ struct FolioShortcuts: AppShortcutsProvider {
             shortTitle: "Time Left",
             systemImageName: "hourglass"
         )
+        AppShortcut(
+            intent: BooksFinishedIntent(),
+            phrases: [
+                "How many books have I finished in \(.applicationName)",
+                "Books finished this year in \(.applicationName)",
+                "How is my reading goal in \(.applicationName)",
+            ],
+            shortTitle: "Books Finished",
+            systemImageName: "books.vertical"
+        )
     }
 }

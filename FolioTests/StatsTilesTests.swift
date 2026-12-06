@@ -25,4 +25,15 @@ struct StatsTilesTests {
         #expect(tiles[3].value == "3 days")
         #expect(tiles[3].detail == "Longest 1 day")
     }
+
+    @Test func theFavouriteDayIsNamedWithItsTime() {
+        var stats = ReadingStats()
+        let calendar = Calendar(identifier: .gregorian)
+
+        #expect(StatsTiles.reads(stats, calendar: calendar)[2].value == "None yet")
+        stats.favoriteWeekday = FavoriteWeekday(weekday: 1, seconds: 7200)
+        let tile = StatsTiles.reads(stats, calendar: calendar)[2]
+        #expect(tile.value == calendar.weekdaySymbols[0])
+        #expect(tile.detail.hasSuffix("read in all"))
+    }
 }

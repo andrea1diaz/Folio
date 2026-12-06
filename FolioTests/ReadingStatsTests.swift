@@ -16,8 +16,8 @@ struct ReadingStatsTests {
         calendar.date(from: DateComponents(year: year, month: month, day: day, hour: 12))!
     }
 
-    private func record(finished: Date, started: Date? = nil, rating: Double = 0) -> ReadRecord {
-        ReadRecord(startedAt: started, finishedAt: finished, rating: rating)
+    private func record(finished: Date, started: Date? = nil, rating: Double = 0, bookID: UUID = UUID()) -> ReadRecord {
+        ReadRecord(bookID: bookID, startedAt: started, finishedAt: finished, rating: rating)
     }
 
     private var records: [ReadRecord] {
@@ -92,11 +92,12 @@ struct ReadingStatsTests {
         let container = try AppModelContainer.make(inMemory: true)
         let context = container.mainContext
         context.insert(ReadingSession(bookID: UUID(), startedAt: date(2026, 1, 1)))
-        context.insert(ReadingSession(bookID: UUID(), startedAt: date(2026, 1, 1), finishedAt: date(2026, 1, 9), stars: 4))
+        let bookID = UUID()
+        context.insert(ReadingSession(bookID: bookID, startedAt: date(2026, 1, 1), finishedAt: date(2026, 1, 9), stars: 4))
 
         let loaded = StatsLoader.records(context: context)
 
-        #expect(loaded == [ReadRecord(startedAt: date(2026, 1, 1), finishedAt: date(2026, 1, 9), rating: 4)])
+        #expect(loaded == [ReadRecord(bookID: bookID, startedAt: date(2026, 1, 1), finishedAt: date(2026, 1, 9), rating: 4)])
     }
 
     @Test func timeAndPagesCountOnlyTheirPeriod() {
@@ -152,5 +153,29 @@ struct ReadingStatsTests {
         let days = [DayRecord(bookID: UUID(), day: date(2027, 1, 2), seconds: 60, pages: 1, progress: 0)]
 
         #expect(ReadingStats.years(in: records, days: days, calendar: calendar) == [2027, 2026, 2025])
+    }
+
+    @Test func aBookReadTwiceInThePeriodCountsOnceAmongFinishedBooks() {
+        let bookID = UUID()
+        let reads = [record(finished: date(2026, 2, 1), bookID: bookID), record(finished: date(2026, 9, 1), bookID: bookID)]
+
+        let stats = ReadingStats.make(reads, period: .year(2026), calendar: calendar)
+
+        #expect(stats.booksFinished == 2)
+        #expect(stats.finishedBookIDs == [bookID])
+    }
+
+    @Test func theFavouriteWeekdayHasTheMostTimeAndTiesGoToTheFirstOfTheWeek() {
+        let bookID = UUID()
+        // 2026-02-01 is a Sunday, 2026-02-02 a Monday.
+        let tied = [
+            DayRecord(bookID: bookID, day: date(2026, 2, 2), seconds: 600, pages: 5, progress: 0.01),
+            DayRecord(bookID: bookID, day: date(2026, 2, 1), seconds: 600, pages: 5, progress: 0.01),
+        ]
+        let mondays = tied + [DayRecord(bookID: bookID, day: date(2026, 2, 9), seconds: 300, pages: 3, progress: 0.01)]
+
+        #expect(ReadingStats.make([], days: tied, period: .all, calendar: calendar).favoriteWeekday == FavoriteWeekday(weekday: 1, seconds: 600))
+        #expect(ReadingStats.make([], days: mondays, period: .all, calendar: calendar).favoriteWeekday == FavoriteWeekday(weekday: 2, seconds: 900))
+        #expect(ReadingStats.make([], period: .all, calendar: calendar).favoriteWeekday == nil)
     }
 }

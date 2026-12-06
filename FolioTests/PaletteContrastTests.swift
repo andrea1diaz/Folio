@@ -65,14 +65,6 @@ struct PaletteContrastTests {
         }
     }
 
-    @Test(arguments: appearances)
-    func inkReadsOnBothEndsOfTheHeroGradient(style: Appearance) {
-        for (name, color) in [("start", Color.heroStart), ("end", Color.heroEnd)] {
-            let ratio = contrast(.ink, color, style)
-            #expect(ratio >= 4.5, "ink on hero \(name): \(ratio)")
-        }
-    }
-
     static let studioSurfaces: [(String, Color)] = [("cream", .studioCream), ("paper", .studioPaper), ("sage", .studioSage)]
 
     @Test(arguments: appearances)
@@ -91,6 +83,8 @@ struct PaletteContrastTests {
         #expect(marker >= 4.5, "ink on lilac: \(marker)")
         let sky = contrast(.studioInk, .studioSky, style)
         #expect(sky >= 4.5, "ink on sky: \(sky)")
+        let rose = contrast(.studioInk, .studioRose, style)
+        #expect(rose >= 4.5, "ink on rose: \(rose)")
         let filled = contrast(.studioCream, .studioInk, style)
         #expect(filled >= 4.5, "cream on ink: \(filled)")
     }

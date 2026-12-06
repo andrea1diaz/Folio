@@ -65,10 +65,6 @@ extension Color {
     /// The bookmark ribbon on a cover, decorative.
     static let bookmarkGold = Color(light: 0xF2B04C, dark: 0xF2B04C)
 
-    /// The two ends of the stats hero card, the one gradient in the app. Text on it is `ink`.
-    static let heroStart = Color(light: 0xF6D5C4, dark: 0x4A3029)
-    static let heroEnd = Color(light: 0xF3DFA6, dark: 0x4A3E22)
-
     // MARK: - Highlight colors, the same in light and dark because they tint the page itself
     static let highlightViolet = Color(light: 0x9C79D6, dark: 0x9C79D6)
     static let highlightBlue = Color(light: 0x5F8CDB, dark: 0x5F8CDB)
@@ -100,6 +96,8 @@ extension Color {
     static let studioLilac = Color(light: 0xE4D3EC, dark: 0x4A3A57)
     /// Tag tiles in the library's category row. Text and icons on it are `studioInk`.
     static let studioSky = Color(light: 0xCFE0EE, dark: 0x33475A)
+    /// The ratings chart's bars, inside an ink outline. Text on it is `studioInk`.
+    static let studioRose = Color(light: 0xF2D2DA, dark: 0x5A3442)
 
     /// The face of a book without a cover image: the color picked at import mostly faded into the studio cream of each
     /// appearance, so `studioInk` reads on it.

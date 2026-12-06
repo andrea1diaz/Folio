@@ -130,6 +130,25 @@
         /// Seconds read in each of two years.
         static let yearlyTime = [StatsBucket(value: 2025, amount: 40 * 3600), StatsBucket(value: 2026, amount: 95 * 3600)]
 
+        /// A studio bar chart with an empty month and a busy one.
+        static var studioBars: [StudioBarChart.Bar] {
+            StatsBucketChart.bars(for: monthlyTime, kind: .time, isMonthly: true)
+        }
+
+        /// The moods and tags of a year's finished books.
+        static let statsTraits = StatsTraits(
+            moods: [.init(name: "dark", books: 4), .init(name: "adventurous", books: 3), .init(name: "emotional", books: 2)],
+            tags: [.init(name: "fantasy", books: 6), .init(name: "romance", books: 4), .init(name: "found family", books: 2)])
+
+        /// The shared image of a year with a goal.
+        static var statsRecap: StatsRecap {
+            var stats = ReadingStats(booksFinished: 12, readingDays: 60)
+            stats.reading = BookPace(readingDays(bookIDs: [UUID()]).map(record))
+            return StatsRecap(
+                title: "My reading in 2026", booksFinished: 12, periodName: "in 2026", goal: 20,
+                tiles: StatsTiles.time(stats, streak: ReadingStreak(current: 9, longest: 21)))
+        }
+
         static let recap = SittingRecap(seconds: 24 * 60, pages: 8)
 
         /// Two books with their time, one fast enough to have a pace.

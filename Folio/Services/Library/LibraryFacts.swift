@@ -50,19 +50,37 @@ struct LibraryFacts {
             AppLog.data.error("Library book data fetch failed: \(error.localizedDescription, privacy: .public)")
             return
         }
-        for snapshot in found {
-            var book = traits[snapshot.bookID] ?? Traits()
-            book.tags.formUnion(Self.normalized(snapshot.tags))
-            book.moods.formUnion(Self.normalized(snapshot.moods))
-            book.warnings.formUnion(Self.normalized(snapshot.warnings.map(\.name)))
-            book.spice.formUnion(Self.normalized([snapshot.spice]))
-            traits[snapshot.bookID] = book
-        }
+        traits = Self.merged(found)
         lookedUp = Set((found + missing).map(\.bookID))
         tagOptions = Self.mostCommon(traits.values.map(\.tags))
         moodOptions = Self.mostCommon(traits.values.map(\.moods))
         warningOptions = Self.mostCommon(traits.values.map(\.warnings))
         spiceOptions = Self.mostCommon(traits.values.map(\.spice))
+    }
+
+    /// Each book's traits from the sources that found it, for a screen that needs only those.
+    @MainActor
+    static func traits(context: ModelContext) -> [UUID: Traits] {
+        let known = BookDataStore.knownSources
+        do {
+            return merged(try context.fetch(FetchDescriptor<BookDataSnapshot>(predicate: #Predicate { $0.isFound && known.contains($0.sourceRaw) })))
+        } catch {
+            AppLog.data.error("Book traits fetch failed: \(error.localizedDescription, privacy: .public)")
+            return [:]
+        }
+    }
+
+    private static func merged(_ found: [BookDataSnapshot]) -> [UUID: Traits] {
+        var traits: [UUID: Traits] = [:]
+        for snapshot in found {
+            var book = traits[snapshot.bookID] ?? Traits()
+            book.tags.formUnion(normalized(snapshot.tags))
+            book.moods.formUnion(normalized(snapshot.moods))
+            book.warnings.formUnion(normalized(snapshot.warnings.map(\.name)))
+            book.spice.formUnion(normalized([snapshot.spice]))
+            traits[snapshot.bookID] = book
+        }
+        return traits
     }
 
     /// How a tag, mood, warning or spice level is kept for filtering.
@@ -76,10 +94,7 @@ struct LibraryFacts {
 
     /// The values found on the most books, ties in alphabetical order, cut to what a menu can show.
     private static func mostCommon(_ perBook: [Set<String>]) -> [String] {
-        var counts: [String: Int] = [:]
-        for values in perBook { for value in values { counts[value, default: 0] += 1 } }
-        let ranked = counts.sorted { $0.value == $1.value ? $0.key < $1.key : $0.value > $1.value }
-        return ranked.prefix(optionLimit).map(\.key)
+        RankedCounts.make(perBook).prefix(optionLimit).map(\.value)
     }
 
     /// Each book's latest finished read-through decides, the same one its detail screen shows.

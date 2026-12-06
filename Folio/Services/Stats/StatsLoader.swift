@@ -9,7 +9,7 @@ enum StatsLoader {
         let fetch = FetchDescriptor<ReadingSession>(predicate: #Predicate { $0.finishedAt != nil })
         do {
             return try context.fetch(fetch).compactMap { session in
-                session.finishedAt.map { ReadRecord(startedAt: session.startedAt, finishedAt: $0, rating: session.stars) }
+                session.finishedAt.map { ReadRecord(bookID: session.bookID, startedAt: session.startedAt, finishedAt: $0, rating: session.stars) }
             }
         } catch {
             AppLog.data.error("Stats fetch failed: \(error.localizedDescription, privacy: .public)")

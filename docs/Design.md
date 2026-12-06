@@ -36,14 +36,13 @@ Colors, each with a dark value, a `boost` when used for text or an icon, and a c
 | `bookmarkGold` | bookmark ribbon, selected chip | `#F2B04C` |
 | `highlightViolet` / `highlightBlue` / `highlightGreen` / `highlightPink` | highlight colors, the same in light and dark, drawn with an ink outline and always named | `#9C79D6`, `#5F8CDB`, `#928E4E`, `#DC8CC1` |
 | `onHighlight` | a mark on a highlight color | `#2B211C` |
-| `heroStart` / `heroEnd` | the stats hero card gradient, the only gradient, text on it is `ink` | peach `#F6D5C4` to gold `#F3DFA6` |
 | `statusReading` / `statusFinished` / `statusUnread` | status pills, each with an icon | purple `#8E7BC4`, green `#5E9E6E`, blue-grey `#6F8BA8` |
 
 Identity and status never mix: the cover shows what a book is, the status pill shows where you are with it. Status always has an icon or words.
 
 Type, through tokens only: SF Rounded for titles, numbers, chips and capsule buttons (the references use a rounded display face), SF for body and captions. Sizes come from text styles so Dynamic Type works. Two weights, regular and semibold. Sentence case.
 
-Shape: `CornerRadius` inner 12 and small 8 today (add card 20 and row 16 when a screen first needs them). Chips, pills and round buttons are capsules. No gradients except the hero card, no material in scroll views, no shadows inside scroll views.
+Shape: `CornerRadius` inner 12 and small 8 today (add card 20 and row 16 when a screen first needs them). Chips, pills and round buttons are capsules. No gradients, no material in scroll views, no shadows inside scroll views.
 
 ## The 3D book cover (`BookCoverView`)
 
@@ -72,17 +71,18 @@ The library is on the studio look (below).
 - **Continue reading card**: an outlined `studioPaper` card with a marked "Continue reading" label, the cover, serif title, red "by author", a gold progress line, the percent and time left, and a sage Resume capsule. Under a rule, up to three small covers of the other books in progress, with View all past three
 - **This week card**: an outlined `studioPaper` card under Continue reading, only in the plain library view. A marked "This week" label and a chevron, the week's time in `studioHeading`, the streak with a flame and the year's books (or "8 of 20") as labels with icons, seven `studioInk` capsule bars at most 360 pt wide in all, empty days a thin `studioInkSoft` dash, "Today" named in words. Stacks at accessibility sizes. The whole card is one button
 - **Shelves**: a serif `studioHeading` title over a count line, and on rows round previous and next buttons and a View all capsule when the row doesn't fit. View all opens the row as a grid with its title and a "Back to library" capsule. Rows are New (the last two weeks), Recently added (left out when New already shows it) and Finished, with Currently reading only when there is no Continue card
-- **Goal ring**: on the stats hero only, an `accentCoral` arc on a `fieldCream` track, always beside the words "of 20" or "Goal reached"
+- **Goal ring**: on the stats hero only, a `studioSage` arc on a `studioCream` track between two fine ink lines, always beside the words "of 20" or "Goal reached"
+- **Stats**: the sage band with a serif title, "Reading since" as a `StudioLabel` and a round outlined share button, then outlined paper cards: the hero with the pace on a lilac marker, tiles with a typewriter label and a serif number, and charts drawn by `StudioBarChart` (outlined bars on an ink baseline, a different color per chart: `studioSky` for books, `studioLilac` for time, `studioRose` for ratings, values in typewriter over the bars, hidden at accessibility sizes). Moods are lilac capsules and tags sky capsules, each with its count
 - **Rail**: `studioPaper` with an ink edge, the chosen section on a sage circle with an outline
 - **Selecting**: an ink check on a cream ring in the cover's corner, and a `studioPaper` bar along the bottom with an ink top edge and outlined capsule actions
 
 ## Studio look (book details, library, reader and sheets)
 
-A second direction taken from a book page reference (cover on a colored band, a rounded sheet rising under it, outlined capsule buttons) and a studio website reference (sage and cream, thin dark brown outlines, small uppercase typewriter labels on a marker, serif display). The book details, library and reader screens use it, with the reader's sheets, Settings and the review sheet (`studioSheetStyle()`, `SheetHeader`). Stats moves to it next.
+A second direction taken from a book page reference (cover on a colored band, a rounded sheet rising under it, outlined capsule buttons) and a studio website reference (sage and cream, thin dark brown outlines, small uppercase typewriter labels on a marker, serif display). The book details, library, reader and stats screens use it, with the reader's sheets, Settings and the review sheet (`studioSheetStyle()`, `SheetHeader`).
 
 - **Reader**: round outlined `StudioCircleButton`s over the page with hover and tooltips, the bookmark filled with ink when the page is marked. The top bar has a serif title, the chapter in italic and an outlined percent capsule. The scrubber is a `studioPaper` track with a `studioGold` fill, `studioInkSoft` chapter ticks and a cream thumb. The selection popover, undo toast and "Back to" button are outlined capsules with no shadow
 
-- **Colors**: `studioSage` (band, main button, leading chip), `studioCream` (the sheet), `studioPaper` (outlined cards), `studioInk` and `studioInkSoft` (text and outlines), `studioRed` (the author line), `studioGold` (rating stars), `studioLilac` (the marker behind a section label, mood tiles), `studioSky` (tag tiles), `studioCoverFace` (a cover without an image). Each has a dark value and a contrast test. Red never sits on sage
+- **Colors**: `studioSage` (band, main button, leading chip), `studioCream` (the sheet), `studioPaper` (outlined cards), `studioInk` and `studioInkSoft` (text and outlines), `studioRed` (the author line), `studioGold` (rating stars), `studioLilac` (the marker behind a section label, mood tiles), `studioSky` (tag tiles, the books chart), `studioRose` (the ratings chart), `studioCoverFace` (a cover without an image). Each has a dark value and a contrast test. Red never sits on sage
 - **Outlines**: 1.5 pt `studioInk` around cards, buttons and the strip, 1 pt around chips and on books under 96 pt (`StudioStroke.width` and `.fine`, `studioCard()`, `studioPillLabel()`, `StudioCircleButton`). The main round button is filled with ink and its icon in cream
 - **Type**: serif `studioTitle`, `studioHeading`, `studioNumber`, `studioRowTitle` and the italic `studioByline` and `studioRowByline`, typewriter `studioLabel` in uppercase through `StudioLabel`. All text styles, so Dynamic Type scales them
 - **Layout**: a 170 pt sage band with the 150 pt cover overlapping a cream sheet with `CornerRadius.sheet` top corners and an outlined top edge, content capped at 560 pt. Category line, title, "by author", rating line, status pill with place, two outlined capsules side by side (stacked when they don't fit), a divider, then Synopsis, Your reading, Your review, Book info and Details

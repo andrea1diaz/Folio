@@ -49,15 +49,7 @@ struct LibraryHeader: View {
         .padding(.top, 16)
         .padding(.bottom, 28)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.studioSage, in: band)
-        .overlay(alignment: .bottom) {
-            band.stroke(Color.studioInk, lineWidth: StudioStroke.width)
-                .mask(alignment: .bottom) { Rectangle().frame(height: CornerRadius.sheet + StudioStroke.width) }
-        }
-    }
-
-    private var band: UnevenRoundedRectangle {
-        UnevenRoundedRectangle(bottomLeadingRadius: CornerRadius.sheet, bottomTrailingRadius: CornerRadius.sheet)
+        .studioBand()
     }
 
     @ViewBuilder private var importButton: some View {

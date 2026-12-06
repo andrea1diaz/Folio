@@ -34,8 +34,8 @@ nonisolated enum StatsTiles {
         ]
     }
 
-    /// Days per book and the average rating.
-    static func reads(_ stats: ReadingStats) -> [StatTileContent] {
+    /// Days per book, the average rating and the weekday with the most reading.
+    static func reads(_ stats: ReadingStats, calendar: Calendar = .current) -> [StatTileContent] {
         [
             StatTileContent(
                 title: "Days reading", value: stats.readsWithDays == 0 ? "None yet" : "\(stats.totalDays)",
@@ -44,6 +44,9 @@ nonisolated enum StatsTiles {
             StatTileContent(
                 title: "Average rating", value: stats.averageRating.map { $0.formatted(.number.precision(.fractionLength(1))) } ?? "None yet",
                 detail: stats.ratedCount == 0 ? "Rate a finished book" : "from \(stats.ratedCount) rated"),
+            StatTileContent(
+                title: "Favourite day", value: stats.favoriteWeekday.map { calendar.weekdaySymbols[$0.weekday - 1] } ?? "None yet",
+                detail: stats.favoriteWeekday.map { "\(ReadingDurationText.short($0.seconds)) read in all" } ?? "Read on a few days to see it"),
         ]
     }
 
